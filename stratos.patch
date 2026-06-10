@@ -1,0 +1,3318 @@
+From d5de798172c7e1634eb4f825bb7f7c59e3a02d8c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 28 May 2026 08:05:08 +0000
+Subject: [PATCH] Build Stratos marketing site as a Vite + React 18 project
+
+Recreates every section of the existing stratos.html using components
+distilled from the Stratos Design System: atmosphere layer, fixed nav
+with theme toggle, contrastive hero with orbital agent visual,
+signature workflow visualizer with three scenarios and human-in-the-loop
+pause, stats, bento services, products grid, FAQ accordion,
+demo-booking lead form, footer, and rule-based concierge chatbot.
+Tokens (aqua/coral pair, type, spacing, motion) live in
+src/styles/tokens.css and drive both dark and light themes.
+---
+ .gitignore                       |    7 +
+ README.md                        |   57 +
+ index.html                       |   23 +
+ package-lock.json                | 1680 ++++++++++++++++++++++++++++++
+ package.json                     |   20 +
+ src/App.jsx                      |   48 +
+ src/assets/icons.js              |   33 +
+ src/assets/logo-mark.svg         |    6 +
+ src/assets/logo-wordmark.svg     |    6 +
+ src/components/BentoServices.jsx |   53 +
+ src/components/Concierge.jsx     |   95 ++
+ src/components/Faq.jsx           |   38 +
+ src/components/Footer.jsx        |   39 +
+ src/components/Hero.jsx          |   59 ++
+ src/components/Icon.jsx          |   27 +
+ src/components/LeadForm.jsx      |   83 ++
+ src/components/Nav.jsx           |   42 +
+ src/components/ProductsGrid.jsx  |   35 +
+ src/components/Stats.jsx         |   29 +
+ src/components/WorkflowViz.jsx   |  211 ++++
+ src/main.jsx                     |   10 +
+ src/styles/styles.css            |  286 +++++
+ src/styles/tokens.css            |  211 ++++
+ vite.config.js                   |    7 +
+ 24 files changed, 3105 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 README.md
+ create mode 100644 index.html
+ create mode 100644 package-lock.json
+ create mode 100644 package.json
+ create mode 100644 src/App.jsx
+ create mode 100644 src/assets/icons.js
+ create mode 100644 src/assets/logo-mark.svg
+ create mode 100644 src/assets/logo-wordmark.svg
+ create mode 100644 src/components/BentoServices.jsx
+ create mode 100644 src/components/Concierge.jsx
+ create mode 100644 src/components/Faq.jsx
+ create mode 100644 src/components/Footer.jsx
+ create mode 100644 src/components/Hero.jsx
+ create mode 100644 src/components/Icon.jsx
+ create mode 100644 src/components/LeadForm.jsx
+ create mode 100644 src/components/Nav.jsx
+ create mode 100644 src/components/ProductsGrid.jsx
+ create mode 100644 src/components/Stats.jsx
+ create mode 100644 src/components/WorkflowViz.jsx
+ create mode 100644 src/main.jsx
+ create mode 100644 src/styles/styles.css
+ create mode 100644 src/styles/tokens.css
+ create mode 100644 vite.config.js
+
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..f3b68a6
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,7 @@
++node_modules
++dist
++.DS_Store
++.env
++.env.local
++*.log
++.vite
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000..da7b5fc
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,57 @@
++# Stratos
++
++Custom AI agents that run your workflows 24/7 — with a human in the loop where it matters.
++
++This repository contains the Stratos marketing site, built as a modern React + Vite application from the official Stratos Design System.
++
++## Stack
++
++- React 18
++- Vite 5
++- Vanilla CSS with design tokens (no UI framework)
++- Three Google Fonts: Bricolage Grotesque (display), Hanken Grotesk (body), JetBrains Mono (mono / kickers / tags)
++
++## Run locally
++
++```bash
++npm install
++npm run dev          # http://localhost:5173
++npm run build        # production bundle in ./dist
++npm run preview      # serve ./dist
++```
++
++## Project layout
++
++```
++index.html              Vite entry, document head and OG tags
++src/
++  main.jsx              React root
++  App.jsx               Composes the page + theme toggle
++  styles/
++    tokens.css          Color + type + spacing tokens (dark + light)
++    styles.css          Component CSS (atmosphere, nav, sections, etc.)
++  assets/
++    logo-mark.svg
++    logo-wordmark.svg
++    icons.js            Path-only icon catalog
++  components/
++    Icon.jsx            Icon + BrandMark
++    Nav.jsx             Fixed top nav, scroll-aware, theme toggle
++    Hero.jsx            Contrastive headline + orbital agent visual
++    WorkflowViz.jsx     Signature interactive workflow demo
++    Stats.jsx           Three-up stat row
++    BentoServices.jsx   4-col bento, two feature cells (aqua + warm)
++    ProductsGrid.jsx    Four "built" products
++    Faq.jsx             Accordion FAQ
++    LeadForm.jsx        Book-a-demo form with success state
++    Footer.jsx          Footer
++    Concierge.jsx       Fixed bottom-right concierge chatbot
++stratos.html            Original single-file source (preserved as reference)
++```
++
++## Brand
++
++- **Aqua `#2fe0cf`** — machine / AI / automation.
++- **Warm coral `#ff9159`** — human-in-the-loop / judgment / approval.
++
++These two colors always appear together on every brand surface. Dark theme is the default; a light theme is supported via `data-theme="light"` on `<html>`.
+diff --git a/index.html b/index.html
+new file mode 100644
+index 0000000..b13b731
+--- /dev/null
++++ b/index.html
+@@ -0,0 +1,23 @@
++<!doctype html>
++<html lang="en" data-theme="dark">
++  <head>
++    <meta charset="UTF-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++    <link rel="icon" type="image/svg+xml" href="/src/assets/logo-mark.svg" />
++    <title>Stratos — Custom AI agents that run your workflows 24/7, with a human in the loop</title>
++    <meta name="description" content="Stratos builds custom AI agents and chatbots that automate marketing, agency and product workflows — running 24/7 with a human in the loop where it matters. Book a free demo / POC." />
++    <link rel="canonical" href="https://stratos.sbs/" />
++    <meta property="og:type" content="website" />
++    <meta property="og:title" content="Stratos — Custom AI agents, human in the loop" />
++    <meta property="og:description" content="Custom AI agents that run your workflows 24/7 — with a human in the loop where it matters." />
++    <meta property="og:url" content="https://stratos.sbs/" />
++    <meta property="og:site_name" content="Stratos" />
++    <meta name="twitter:card" content="summary_large_image" />
++    <meta name="twitter:title" content="Stratos — Custom AI agents, human in the loop" />
++    <meta name="twitter:description" content="Custom AI agents that run your workflows 24/7 — with a human in the loop where it matters." />
++  </head>
++  <body>
++    <div id="root"></div>
++    <script type="module" src="/src/main.jsx"></script>
++  </body>
++</html>
+diff --git a/package-lock.json b/package-lock.json
+new file mode 100644
+index 0000000..f7f531c
+--- /dev/null
++++ b/package-lock.json
+@@ -0,0 +1,1680 @@
++{
++  "name": "stratos",
++  "version": "0.1.0",
++  "lockfileVersion": 3,
++  "requires": true,
++  "packages": {
++    "": {
++      "name": "stratos",
++      "version": "0.1.0",
++      "dependencies": {
++        "react": "^18.3.1",
++        "react-dom": "^18.3.1"
++      },
++      "devDependencies": {
++        "@vitejs/plugin-react": "^4.3.4",
++        "vite": "^5.4.10"
++      }
++    },
++    "node_modules/@babel/code-frame": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.7.tgz",
++      "integrity": "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/helper-validator-identifier": "^7.29.7",
++        "js-tokens": "^4.0.0",
++        "picocolors": "^1.1.1"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/compat-data": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.7.tgz",
++      "integrity": "sha512-locTkQyKvwIEgBzVrn8693ebc97F2U8ZHjbXwDXJ5Fn2TCpNwTlKcaKLkdHop5c/icOFE7qt7Q9JC5hnKNa6Gg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/core": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/core/-/core-7.29.7.tgz",
++      "integrity": "sha512-RgHBCvtjbOK2gXSNBNIkNoEc9qoVEtau3hj8gEqKQuL3HZAibKarWFEI3Lfm6EYKkLalOh8eSrj9b+ch9H/VBA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/code-frame": "^7.29.7",
++        "@babel/generator": "^7.29.7",
++        "@babel/helper-compilation-targets": "^7.29.7",
++        "@babel/helper-module-transforms": "^7.29.7",
++        "@babel/helpers": "^7.29.7",
++        "@babel/parser": "^7.29.7",
++        "@babel/template": "^7.29.7",
++        "@babel/traverse": "^7.29.7",
++        "@babel/types": "^7.29.7",
++        "@jridgewell/remapping": "^2.3.5",
++        "convert-source-map": "^2.0.0",
++        "debug": "^4.1.0",
++        "gensync": "^1.0.0-beta.2",
++        "json5": "^2.2.3",
++        "semver": "^6.3.1"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/babel"
++      }
++    },
++    "node_modules/@babel/generator": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-7.29.7.tgz",
++      "integrity": "sha512-DkXD5OJQaAQIdZ1bt3UZdEnHAn9Imd3IVBdX03UFe+ony9Ojw5pzr9YVKGDY1jt+Gcn/FnGkNf8r+Vj5NOJWtQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/parser": "^7.29.7",
++        "@babel/types": "^7.29.7",
++        "@jridgewell/gen-mapping": "^0.3.12",
++        "@jridgewell/trace-mapping": "^0.3.28",
++        "jsesc": "^3.0.2"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helper-compilation-targets": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.7.tgz",
++      "integrity": "sha512-wem6WaBj4NaVYVdNhLPPVacES6ZJ+KBBfSkTMD3YZxbP3rm3Di85tJU5ljaUNhaOynt+Aj0xruhYuzQBt8n71g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/compat-data": "^7.29.7",
++        "@babel/helper-validator-option": "^7.29.7",
++        "browserslist": "^4.24.0",
++        "lru-cache": "^5.1.1",
++        "semver": "^6.3.1"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helper-globals": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.7.tgz",
++      "integrity": "sha512-3nQVUAtvkKH9zahfWgw96Jc/uFOmjACE1kQz82E2lqWmHBgjzbNlsC22nuQTfahmWeQtTq5nQ/4Nnd2A1wj4zA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helper-module-imports": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.7.tgz",
++      "integrity": "sha512-ejHwrQQYcm9xnTivShn2IDOlIzInN34AXskvq9QicvCtEzq1Vzclu/tKF8Jq1Cg8JG2GL6/EmjgsCT7lXepE3g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/traverse": "^7.29.7",
++        "@babel/types": "^7.29.7"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helper-module-transforms": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.7.tgz",
++      "integrity": "sha512-UPUVSyXbOh627KiCIGQSgwWzGeBKLkaJ9PJEdrngIwMSzxLR4jS4+f1f1jb7VzBbg8nFLaYotvVPFCTqdrmTAg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/helper-module-imports": "^7.29.7",
++        "@babel/helper-validator-identifier": "^7.29.7",
++        "@babel/traverse": "^7.29.7"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      },
++      "peerDependencies": {
++        "@babel/core": "^7.0.0"
++      }
++    },
++    "node_modules/@babel/helper-plugin-utils": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-plugin-utils/-/helper-plugin-utils-7.29.7.tgz",
++      "integrity": "sha512-G7sHYigPY17oO5SYWnfD/0MTBwVR781S/JI643e/JhUYgVgWE/61SoW3NH9KWUKyKq5LVh3npif99Wkt6j86Jw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helper-string-parser": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.7.tgz",
++      "integrity": "sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helper-validator-identifier": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.7.tgz",
++      "integrity": "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helper-validator-option": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.7.tgz",
++      "integrity": "sha512-N9ZErrD+yW5geCDtBqnOoxmR8+tNKiGuxKlDpuJxfsqpa2dFcexaziGAE/qoHLiDDreVNMupxGmSoNlyvsA3gw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/helpers": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.7.tgz",
++      "integrity": "sha512-1k2lAGRMfHTcwuNYcCNUmaUffmQv8KWMfh2iJUUeRlwlwH4FdNG7mfPI10NPfLHJFThE4Tyr4mv7kTNZOiPuBg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/template": "^7.29.7",
++        "@babel/types": "^7.29.7"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/parser": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.7.tgz",
++      "integrity": "sha512-hnORnjP/1P/zFEndoeX+n+t1RwWRJiJpM/jO7FW32Kn9r5+sJB2JWOdYo4L6k78j15eCwY3Gm/7364B1EMwtNg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/types": "^7.29.7"
++      },
++      "bin": {
++        "parser": "bin/babel-parser.js"
++      },
++      "engines": {
++        "node": ">=6.0.0"
++      }
++    },
++    "node_modules/@babel/plugin-transform-react-jsx-self": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/plugin-transform-react-jsx-self/-/plugin-transform-react-jsx-self-7.29.7.tgz",
++      "integrity": "sha512-TL0hMc9xzy86VD31nUiwzd5otRAcyEPcsegCxolO0PvcXuH1v0kECe/UIznYFihpkvU5wg/jk4v0TTEFfm53fw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/helper-plugin-utils": "^7.29.7"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      },
++      "peerDependencies": {
++        "@babel/core": "^7.0.0-0"
++      }
++    },
++    "node_modules/@babel/plugin-transform-react-jsx-source": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/plugin-transform-react-jsx-source/-/plugin-transform-react-jsx-source-7.29.7.tgz",
++      "integrity": "sha512-06IyK09H3wi4cGbhDBwp5gUGo0IKtnYa8tyTiephirPCK6fbobVGiXMMI5zLQ4aKEYP3wZ3ArU44o+8KMrSG/Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/helper-plugin-utils": "^7.29.7"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      },
++      "peerDependencies": {
++        "@babel/core": "^7.0.0-0"
++      }
++    },
++    "node_modules/@babel/template": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/template/-/template-7.29.7.tgz",
++      "integrity": "sha512-puq+Gf35oI24FeN11LkoUQFqv9uwNeWpxXZi/Ji3rRIoKAzKnxRaZ+Gkj0vKS9ZCiTESfng1N9LyOyXvo+m+Gg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/code-frame": "^7.29.7",
++        "@babel/parser": "^7.29.7",
++        "@babel/types": "^7.29.7"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/traverse": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.7.tgz",
++      "integrity": "sha512-EhlfNQtZ+NK22w5BM61ciuiq1m58ed33Wr1Xan//ZRTy6hgjnwyCffRYwzsGXdASJSUJ1guZILsErh1eQcl+zw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/code-frame": "^7.29.7",
++        "@babel/generator": "^7.29.7",
++        "@babel/helper-globals": "^7.29.7",
++        "@babel/parser": "^7.29.7",
++        "@babel/template": "^7.29.7",
++        "@babel/types": "^7.29.7",
++        "debug": "^4.3.1"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@babel/types": {
++      "version": "7.29.7",
++      "resolved": "https://registry.npmjs.org/@babel/types/-/types-7.29.7.tgz",
++      "integrity": "sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/helper-string-parser": "^7.29.7",
++        "@babel/helper-validator-identifier": "^7.29.7"
++      },
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/@esbuild/aix-ppc64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/aix-ppc64/-/aix-ppc64-0.21.5.tgz",
++      "integrity": "sha512-1SDgH6ZSPTlggy1yI6+Dbkiz8xzpHJEVAlF/AM1tHPLsf5STom9rwtjE4hKAF20FfXXNTFqEYXyJNWh1GiZedQ==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "aix"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/android-arm": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/android-arm/-/android-arm-0.21.5.tgz",
++      "integrity": "sha512-vCPvzSjpPHEi1siZdlvAlsPxXl7WbOVUBBAowWug4rJHb68Ox8KualB+1ocNvT5fjv6wpkX6o/iEpbDrf68zcg==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/android-arm64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/android-arm64/-/android-arm64-0.21.5.tgz",
++      "integrity": "sha512-c0uX9VAUBQ7dTDCjq+wdyGLowMdtR/GoC2U5IYk/7D1H1JYC0qseD7+11iMP2mRLN9RcCMRcjC4YMclCzGwS/A==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/android-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/android-x64/-/android-x64-0.21.5.tgz",
++      "integrity": "sha512-D7aPRUUNHRBwHxzxRvp856rjUHRFW1SdQATKXH2hqA0kAZb1hKmi02OpYRacl0TxIGz/ZmXWlbZgjwWYaCakTA==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/darwin-arm64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/darwin-arm64/-/darwin-arm64-0.21.5.tgz",
++      "integrity": "sha512-DwqXqZyuk5AiWWf3UfLiRDJ5EDd49zg6O9wclZ7kUMv2WRFr4HKjXp/5t8JZ11QbQfUS6/cRCKGwYhtNAY88kQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/darwin-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/darwin-x64/-/darwin-x64-0.21.5.tgz",
++      "integrity": "sha512-se/JjF8NlmKVG4kNIuyWMV/22ZaerB+qaSi5MdrXtd6R08kvs2qCN4C09miupktDitvh8jRFflwGFBQcxZRjbw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/freebsd-arm64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/freebsd-arm64/-/freebsd-arm64-0.21.5.tgz",
++      "integrity": "sha512-5JcRxxRDUJLX8JXp/wcBCy3pENnCgBR9bN6JsY4OmhfUtIHe3ZW0mawA7+RDAcMLrMIZaf03NlQiX9DGyB8h4g==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/freebsd-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/freebsd-x64/-/freebsd-x64-0.21.5.tgz",
++      "integrity": "sha512-J95kNBj1zkbMXtHVH29bBriQygMXqoVQOQYA+ISs0/2l3T9/kj42ow2mpqerRBxDJnmkUDCaQT/dfNXWX/ZZCQ==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-arm": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-arm/-/linux-arm-0.21.5.tgz",
++      "integrity": "sha512-bPb5AHZtbeNGjCKVZ9UGqGwo8EUu4cLq68E95A53KlxAPRmUyYv2D6F0uUI65XisGOL1hBP5mTronbgo+0bFcA==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-arm64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.21.5.tgz",
++      "integrity": "sha512-ibKvmyYzKsBeX8d8I7MH/TMfWDXBF3db4qM6sy+7re0YXya+K1cem3on9XgdT2EQGMu4hQyZhan7TeQ8XkGp4Q==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-ia32": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-ia32/-/linux-ia32-0.21.5.tgz",
++      "integrity": "sha512-YvjXDqLRqPDl2dvRODYmmhz4rPeVKYvppfGYKSNGdyZkA01046pLWyRKKI3ax8fbJoK5QbxblURkwK/MWY18Tg==",
++      "cpu": [
++        "ia32"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-loong64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-loong64/-/linux-loong64-0.21.5.tgz",
++      "integrity": "sha512-uHf1BmMG8qEvzdrzAqg2SIG/02+4/DHB6a9Kbya0XDvwDEKCoC8ZRWI5JJvNdUjtciBGFQ5PuBlpEOXQj+JQSg==",
++      "cpu": [
++        "loong64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-mips64el": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-mips64el/-/linux-mips64el-0.21.5.tgz",
++      "integrity": "sha512-IajOmO+KJK23bj52dFSNCMsz1QP1DqM6cwLUv3W1QwyxkyIWecfafnI555fvSGqEKwjMXVLokcV5ygHW5b3Jbg==",
++      "cpu": [
++        "mips64el"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-ppc64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-ppc64/-/linux-ppc64-0.21.5.tgz",
++      "integrity": "sha512-1hHV/Z4OEfMwpLO8rp7CvlhBDnjsC3CttJXIhBi+5Aj5r+MBvy4egg7wCbe//hSsT+RvDAG7s81tAvpL2XAE4w==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-riscv64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-riscv64/-/linux-riscv64-0.21.5.tgz",
++      "integrity": "sha512-2HdXDMd9GMgTGrPWnJzP2ALSokE/0O5HhTUvWIbD3YdjME8JwvSCnNGBnTThKGEB91OZhzrJ4qIIxk/SBmyDDA==",
++      "cpu": [
++        "riscv64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-s390x": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-s390x/-/linux-s390x-0.21.5.tgz",
++      "integrity": "sha512-zus5sxzqBJD3eXxwvjN1yQkRepANgxE9lgOW2qLnmr8ikMTphkjgXu1HR01K4FJg8h1kEEDAqDcZQtbrRnB41A==",
++      "cpu": [
++        "s390x"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/linux-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.21.5.tgz",
++      "integrity": "sha512-1rYdTpyv03iycF1+BhzrzQJCdOuAOtaqHTWJZCWvijKD2N5Xu0TtVC8/+1faWqcP9iBCWOmjmhoH94dH82BxPQ==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/netbsd-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/netbsd-x64/-/netbsd-x64-0.21.5.tgz",
++      "integrity": "sha512-Woi2MXzXjMULccIwMnLciyZH4nCIMpWQAs049KEeMvOcNADVxo0UBIQPfSmxB3CWKedngg7sWZdLvLczpe0tLg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "netbsd"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/openbsd-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/openbsd-x64/-/openbsd-x64-0.21.5.tgz",
++      "integrity": "sha512-HLNNw99xsvx12lFBUwoT8EVCsSvRNDVxNpjZ7bPn947b8gJPzeHWyNVhFsaerc0n3TsbOINvRP2byTZ5LKezow==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openbsd"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/sunos-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/sunos-x64/-/sunos-x64-0.21.5.tgz",
++      "integrity": "sha512-6+gjmFpfy0BHU5Tpptkuh8+uw3mnrvgs+dSPQXQOv3ekbordwnzTVEb4qnIvQcYXq6gzkyTnoZ9dZG+D4garKg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "sunos"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/win32-arm64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/win32-arm64/-/win32-arm64-0.21.5.tgz",
++      "integrity": "sha512-Z0gOTd75VvXqyq7nsl93zwahcTROgqvuAcYDUr+vOv8uHhNSKROyU961kgtCD1e95IqPKSQKH7tBTslnS3tA8A==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/win32-ia32": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/win32-ia32/-/win32-ia32-0.21.5.tgz",
++      "integrity": "sha512-SWXFF1CL2RVNMaVs+BBClwtfZSvDgtL//G/smwAc5oVK/UPu2Gu9tIaRgFmYFFKrmg3SyAjSrElf0TiJ1v8fYA==",
++      "cpu": [
++        "ia32"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@esbuild/win32-x64": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.21.5.tgz",
++      "integrity": "sha512-tQd/1efJuzPC6rCFwEvLtci/xNFcTZknmXs98FYDfGE4wP9ClFV98nyKrzJKVPMhdDnjzLhdUyMX4PsQAPjwIw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/@jridgewell/gen-mapping": {
++      "version": "0.3.13",
++      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
++      "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/sourcemap-codec": "^1.5.0",
++        "@jridgewell/trace-mapping": "^0.3.24"
++      }
++    },
++    "node_modules/@jridgewell/remapping": {
++      "version": "2.3.5",
++      "resolved": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz",
++      "integrity": "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/gen-mapping": "^0.3.5",
++        "@jridgewell/trace-mapping": "^0.3.24"
++      }
++    },
++    "node_modules/@jridgewell/resolve-uri": {
++      "version": "3.1.2",
++      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
++      "integrity": "sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.0.0"
++      }
++    },
++    "node_modules/@jridgewell/sourcemap-codec": {
++      "version": "1.5.5",
++      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.5.5.tgz",
++      "integrity": "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@jridgewell/trace-mapping": {
++      "version": "0.3.31",
++      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
++      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/resolve-uri": "^3.1.0",
++        "@jridgewell/sourcemap-codec": "^1.4.14"
++      }
++    },
++    "node_modules/@rolldown/pluginutils": {
++      "version": "1.0.0-beta.27",
++      "resolved": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.0-beta.27.tgz",
++      "integrity": "sha512-+d0F4MKMCbeVUJwG96uQ4SgAznZNSq93I3V+9NHA4OpvqG8mRCpGdKmK8l/dl02h2CCDHwW2FqilnTyDcAnqjA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@rollup/rollup-android-arm-eabi": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-android-arm-eabi/-/rollup-android-arm-eabi-4.60.4.tgz",
++      "integrity": "sha512-F5QXMSiFebS9hKZj02XhWLLnRpJ3B3AROP0tWbFBSj+6kCbg5m9j5JoHKd4mmSVy5mS/IMQloYgYxCuJC0fxEQ==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ]
++    },
++    "node_modules/@rollup/rollup-android-arm64": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-android-arm64/-/rollup-android-arm64-4.60.4.tgz",
++      "integrity": "sha512-GxxTKApUpzRhof7poWvCJHRF51C67u1R7D6DiluBE8wKU1u5GWE8t+v81JvJYtbawoBFX1hLv5Ei4eVjkWokaw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ]
++    },
++    "node_modules/@rollup/rollup-darwin-arm64": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-darwin-arm64/-/rollup-darwin-arm64-4.60.4.tgz",
++      "integrity": "sha512-tua0TaJxMOB1R0V0RS1jFZ/RpURFDJIOR2A6jWwQeawuFyS4gBW+rntLRaQd0EQ4bd6Vp44Z2rXW+YYDBsj6IA==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ]
++    },
++    "node_modules/@rollup/rollup-darwin-x64": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-darwin-x64/-/rollup-darwin-x64-4.60.4.tgz",
++      "integrity": "sha512-CSKq7MsP+5PFIcydhAiR1K0UhEI1A2jWXVKHPCBZ151yOutENwvnPocgVHkivu2kviURtCEB6zUQw0vs8RrhMg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ]
++    },
++    "node_modules/@rollup/rollup-freebsd-arm64": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-freebsd-arm64/-/rollup-freebsd-arm64-4.60.4.tgz",
++      "integrity": "sha512-+O8OkVdyvXMtJEciu2wS/pzm1IxntEEQx3z5TAVy4l32G0etZn+RsA48ARRrFm6Ri8fvqPQfgrvNxSjKAbnd3g==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ]
++    },
++    "node_modules/@rollup/rollup-freebsd-x64": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-freebsd-x64/-/rollup-freebsd-x64-4.60.4.tgz",
++      "integrity": "sha512-Iw3oMskH3AfNuhU0MSN7vNbdi4me/NiYo2azqPz/Le16zHSa+3RRmliCMWWQmh4lcndccU40xcJuTYJZxNo/lw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm-gnueabihf": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm-gnueabihf/-/rollup-linux-arm-gnueabihf-4.60.4.tgz",
++      "integrity": "sha512-EIPRXTVQpHyF8WOo219AD2yEltPehLTcTMz2fn6JsatLYSzQf00hj3rulF+yauOlF9/FtM2WpkT/hJh/KJFGhA==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm-musleabihf": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm-musleabihf/-/rollup-linux-arm-musleabihf-4.60.4.tgz",
++      "integrity": "sha512-J3Yh9PzzF1Ovah2At+lHiGQdsYgArxBbXv/zHfSyaiFQEqvNv7DcW98pCrmdjCZBrqBiKrKKe2V+aaSGWuBe/w==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm64-gnu": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm64-gnu/-/rollup-linux-arm64-gnu-4.60.4.tgz",
++      "integrity": "sha512-BFDEZMYfUvLn37ONE1yMBojPxnMlTFsdyNoqncT0qFq1mAfllL+ATMMJd8TeuVMiX84s1KbcxcZbXInmcO2mRg==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm64-musl": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm64-musl/-/rollup-linux-arm64-musl-4.60.4.tgz",
++      "integrity": "sha512-pc9EYOSlOgdQ2uPl1o9PF6/kLSgaUosia7gOuS8mB69IxJvlclko1MECXysjs5ryez1/5zjYqx3+xYU0TU6R1A==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-loong64-gnu": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-loong64-gnu/-/rollup-linux-loong64-gnu-4.60.4.tgz",
++      "integrity": "sha512-NxnomyxYerDh5n4iLrNa+sH+Z+U4BMEE46V2PgQ/hoB909i8gV1M5wPojWg9fk1jWpO3IQnOs20K4wyZuFLEFQ==",
++      "cpu": [
++        "loong64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-loong64-musl": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-loong64-musl/-/rollup-linux-loong64-musl-4.60.4.tgz",
++      "integrity": "sha512-nbJnQ8a3z1mtmrwImCYhc6BGpThAyYVRQxw9uKSKG4wR6aAYno9sVjJ0zaZcW9BPJX1GbrDPf+SvdWjgTuDmnw==",
++      "cpu": [
++        "loong64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-ppc64-gnu": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-ppc64-gnu/-/rollup-linux-ppc64-gnu-4.60.4.tgz",
++      "integrity": "sha512-2EU6acNrQLd8tYvo/LXW535wupT3m6fo7HKo6lr7ktQoItxTyOL1ZCR/GfGCuXl2vR+zmfI6eRXkSemafv+iVg==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-ppc64-musl": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-ppc64-musl/-/rollup-linux-ppc64-musl-4.60.4.tgz",
++      "integrity": "sha512-WeBtoMuaMxiiIrO2IYP3xs6GMWkJP2C0EoT8beTLkUPmzV1i/UcOSVw1d5r9KBODtHKilG5yFxsGRnBbK3wJ4A==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-riscv64-gnu": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-riscv64-gnu/-/rollup-linux-riscv64-gnu-4.60.4.tgz",
++      "integrity": "sha512-FJHFfqpKUI3A10WrWKiFbBZ7yVbGT4q4B5o1qKFFojqpaYoh9LrQgqWCmmcxQzVSXYtyB5bzkXrYzlHTs21MYA==",
++      "cpu": [
++        "riscv64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-riscv64-musl": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-riscv64-musl/-/rollup-linux-riscv64-musl-4.60.4.tgz",
++      "integrity": "sha512-mcEl6CUT5IAUmQf1m9FYSmVqCJlpQ8r8eyftFUHG8i9OhY7BkBXSUdnLH5DOf0wCOjcP9v/QO93zpmF1SptCCw==",
++      "cpu": [
++        "riscv64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-s390x-gnu": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-s390x-gnu/-/rollup-linux-s390x-gnu-4.60.4.tgz",
++      "integrity": "sha512-ynt3JxVd2w2buzoKDWIyiV1pJW93xlQic1THVLXilz429oijRpSHivZAgp65KBu+cMcgf1eVVjdnTLvPxgCuoQ==",
++      "cpu": [
++        "s390x"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-x64-gnu": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-x64-gnu/-/rollup-linux-x64-gnu-4.60.4.tgz",
++      "integrity": "sha512-Boiz5+MsaROEWDf+GGEwF8VMHGhlUoQMtIPjOgA5fv4osupqTVnJteQNKJwUcnUog2G55jYXH7KZFFiJe0TEzQ==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-x64-musl": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-x64-musl/-/rollup-linux-x64-musl-4.60.4.tgz",
++      "integrity": "sha512-+qfSY27qIrFfI/Hom04KYFw3GKZSGU4lXus51wsb5EuySfFlWRwjkKWoE9emgRw/ukoT4Udsj4W/+xxG8VbPKg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-openbsd-x64": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-openbsd-x64/-/rollup-openbsd-x64-4.60.4.tgz",
++      "integrity": "sha512-VpTfOPHgVXEBeeR8hZ2O0F3aSso+JDWqTWmTmzcQKted54IAdUVbxE+j/MVxUsKa8L20HJhv3vUezVPoquqWjA==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openbsd"
++      ]
++    },
++    "node_modules/@rollup/rollup-openharmony-arm64": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-openharmony-arm64/-/rollup-openharmony-arm64-4.60.4.tgz",
++      "integrity": "sha512-IPOsh5aRYuLv/nkU51X10Bf75Bsf6+gZdx1X+QP5QM6lIJFHHqbHLG0uJn/hWthzo13UAc2umiUorqZy3axoZg==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openharmony"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-arm64-msvc": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-arm64-msvc/-/rollup-win32-arm64-msvc-4.60.4.tgz",
++      "integrity": "sha512-4QzE9E81OohJ/HKzHhsqU+zcYYojVOXlFMs1DdyMT6qXl/niOH7AVElmmEdUNHHS/oRkc++d5k6Vy85zFs0DEw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-ia32-msvc": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-ia32-msvc/-/rollup-win32-ia32-msvc-4.60.4.tgz",
++      "integrity": "sha512-zTPgT1YuHHcd+Tmx7h8aml0FWFVelV5N54oHow9SLj+GfoDy/huQ+UV396N/C7KpMDMiPspRktzM1/0r1usYEA==",
++      "cpu": [
++        "ia32"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-x64-gnu": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-x64-gnu/-/rollup-win32-x64-gnu-4.60.4.tgz",
++      "integrity": "sha512-DRS4G7mi9lJxqEDezIkKCaUIKCrLUUDCUaCsTPCi/rtqaC6D/jjwslMQyiDU50Ka0JKpeXeRBFBAXwArY52vBw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-x64-msvc": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.60.4.tgz",
++      "integrity": "sha512-QVTUovf40zgTqlFVrKA1uXMVvU2QWEFWfAH8Wdc48IxLvrJMQVMBRjuQyUpzZCDkakImib9eVazbWlC6ksWtJw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@types/babel__core": {
++      "version": "7.20.5",
++      "resolved": "https://registry.npmjs.org/@types/babel__core/-/babel__core-7.20.5.tgz",
++      "integrity": "sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/parser": "^7.20.7",
++        "@babel/types": "^7.20.7",
++        "@types/babel__generator": "*",
++        "@types/babel__template": "*",
++        "@types/babel__traverse": "*"
++      }
++    },
++    "node_modules/@types/babel__generator": {
++      "version": "7.27.0",
++      "resolved": "https://registry.npmjs.org/@types/babel__generator/-/babel__generator-7.27.0.tgz",
++      "integrity": "sha512-ufFd2Xi92OAVPYsy+P4n7/U7e68fex0+Ee8gSG9KX7eo084CWiQ4sdxktvdl0bOPupXtVJPY19zk6EwWqUQ8lg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/types": "^7.0.0"
++      }
++    },
++    "node_modules/@types/babel__template": {
++      "version": "7.4.4",
++      "resolved": "https://registry.npmjs.org/@types/babel__template/-/babel__template-7.4.4.tgz",
++      "integrity": "sha512-h/NUaSyG5EyxBIp8YRxo4RMe2/qQgvyowRwVMzhYhBCONbW8PUsg4lkFMrhgZhUe5z3L3MiLDuvyJ/CaPa2A8A==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/parser": "^7.1.0",
++        "@babel/types": "^7.0.0"
++      }
++    },
++    "node_modules/@types/babel__traverse": {
++      "version": "7.28.0",
++      "resolved": "https://registry.npmjs.org/@types/babel__traverse/-/babel__traverse-7.28.0.tgz",
++      "integrity": "sha512-8PvcXf70gTDZBgt9ptxJ8elBeBjcLOAcOtoO/mPJjtji1+CdGbHgm77om1GrsPxsiE+uXIpNSK64UYaIwQXd4Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/types": "^7.28.2"
++      }
++    },
++    "node_modules/@types/estree": {
++      "version": "1.0.8",
++      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.8.tgz",
++      "integrity": "sha512-dWHzHa2WqEXI/O1E9OjrocMTKJl2mSrEolh1Iomrv6U+JuNwaHXsXx9bLu5gG7BUWFIN0skIQJQ/L1rIex4X6w==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@vitejs/plugin-react": {
++      "version": "4.7.0",
++      "resolved": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-4.7.0.tgz",
++      "integrity": "sha512-gUu9hwfWvvEDBBmgtAowQCojwZmJ5mcLn3aufeCsitijs3+f2NsrPtlAWIR6OPiqljl96GVCUbLe0HyqIpVaoA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/core": "^7.28.0",
++        "@babel/plugin-transform-react-jsx-self": "^7.27.1",
++        "@babel/plugin-transform-react-jsx-source": "^7.27.1",
++        "@rolldown/pluginutils": "1.0.0-beta.27",
++        "@types/babel__core": "^7.20.5",
++        "react-refresh": "^0.17.0"
++      },
++      "engines": {
++        "node": "^14.18.0 || >=16.0.0"
++      },
++      "peerDependencies": {
++        "vite": "^4.2.0 || ^5.0.0 || ^6.0.0 || ^7.0.0"
++      }
++    },
++    "node_modules/baseline-browser-mapping": {
++      "version": "2.10.32",
++      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.10.32.tgz",
++      "integrity": "sha512-wbPvpyjJPC0zdfdKXxqEL3Ea+bOMD/87X4lftiJkkaBiuG6ALQy1SLmEd7BSmVCuwCQsBrCamgBoLyfFDD1EPg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "baseline-browser-mapping": "dist/cli.cjs"
++      },
++      "engines": {
++        "node": ">=6.0.0"
++      }
++    },
++    "node_modules/browserslist": {
++      "version": "4.28.2",
++      "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.28.2.tgz",
++      "integrity": "sha512-48xSriZYYg+8qXna9kwqjIVzuQxi+KYWp2+5nCYnYKPTr0LvD89Jqk2Or5ogxz0NUMfIjhh2lIUX/LyX9B4oIg==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/browserslist"
++        },
++        {
++          "type": "tidelift",
++          "url": "https://tidelift.com/funding/github/npm/browserslist"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/ai"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "baseline-browser-mapping": "^2.10.12",
++        "caniuse-lite": "^1.0.30001782",
++        "electron-to-chromium": "^1.5.328",
++        "node-releases": "^2.0.36",
++        "update-browserslist-db": "^1.2.3"
++      },
++      "bin": {
++        "browserslist": "cli.js"
++      },
++      "engines": {
++        "node": "^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7"
++      }
++    },
++    "node_modules/caniuse-lite": {
++      "version": "1.0.30001793",
++      "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001793.tgz",
++      "integrity": "sha512-iwSsYWaCOoh26cV8NwNRViHlrfUvYsHDfRVcbtmw0Kg6PJIZZXwMkj1442FYLBGkeUf1juAsU3DTfxW579mrPA==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/browserslist"
++        },
++        {
++          "type": "tidelift",
++          "url": "https://tidelift.com/funding/github/npm/caniuse-lite"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/ai"
++        }
++      ],
++      "license": "CC-BY-4.0"
++    },
++    "node_modules/convert-source-map": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz",
++      "integrity": "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/debug": {
++      "version": "4.4.3",
++      "resolved": "https://registry.npmjs.org/debug/-/debug-4.4.3.tgz",
++      "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "ms": "^2.1.3"
++      },
++      "engines": {
++        "node": ">=6.0"
++      },
++      "peerDependenciesMeta": {
++        "supports-color": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/electron-to-chromium": {
++      "version": "1.5.363",
++      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.363.tgz",
++      "integrity": "sha512-VjUKPyWzGnT1fujlkEGC/BvN70Hh70KXtAqcmniXviYlJC/ivcT+BWGPyxWVbJZLfvtKR6dqg1L7T7pgAMBtWA==",
++      "dev": true,
++      "license": "ISC"
++    },
++    "node_modules/esbuild": {
++      "version": "0.21.5",
++      "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
++      "integrity": "sha512-mg3OPMV4hXywwpoDxu3Qda5xCKQi+vCTZq8S9J/EpkhB2HzKXq4SNFZE3+NK93JYxc8VMSep+lOUSC/RVKaBqw==",
++      "dev": true,
++      "hasInstallScript": true,
++      "license": "MIT",
++      "bin": {
++        "esbuild": "bin/esbuild"
++      },
++      "engines": {
++        "node": ">=12"
++      },
++      "optionalDependencies": {
++        "@esbuild/aix-ppc64": "0.21.5",
++        "@esbuild/android-arm": "0.21.5",
++        "@esbuild/android-arm64": "0.21.5",
++        "@esbuild/android-x64": "0.21.5",
++        "@esbuild/darwin-arm64": "0.21.5",
++        "@esbuild/darwin-x64": "0.21.5",
++        "@esbuild/freebsd-arm64": "0.21.5",
++        "@esbuild/freebsd-x64": "0.21.5",
++        "@esbuild/linux-arm": "0.21.5",
++        "@esbuild/linux-arm64": "0.21.5",
++        "@esbuild/linux-ia32": "0.21.5",
++        "@esbuild/linux-loong64": "0.21.5",
++        "@esbuild/linux-mips64el": "0.21.5",
++        "@esbuild/linux-ppc64": "0.21.5",
++        "@esbuild/linux-riscv64": "0.21.5",
++        "@esbuild/linux-s390x": "0.21.5",
++        "@esbuild/linux-x64": "0.21.5",
++        "@esbuild/netbsd-x64": "0.21.5",
++        "@esbuild/openbsd-x64": "0.21.5",
++        "@esbuild/sunos-x64": "0.21.5",
++        "@esbuild/win32-arm64": "0.21.5",
++        "@esbuild/win32-ia32": "0.21.5",
++        "@esbuild/win32-x64": "0.21.5"
++      }
++    },
++    "node_modules/escalade": {
++      "version": "3.2.0",
++      "resolved": "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz",
++      "integrity": "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/fsevents": {
++      "version": "2.3.3",
++      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
++      "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
++      "dev": true,
++      "hasInstallScript": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
++      }
++    },
++    "node_modules/gensync": {
++      "version": "1.0.0-beta.2",
++      "resolved": "https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz",
++      "integrity": "sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
++    "node_modules/js-tokens": {
++      "version": "4.0.0",
++      "resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz",
++      "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
++      "license": "MIT"
++    },
++    "node_modules/jsesc": {
++      "version": "3.1.0",
++      "resolved": "https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz",
++      "integrity": "sha512-/sM3dO2FOzXjKQhJuo0Q173wf2KOo8t4I8vHy6lF9poUp7bKT0/NHE8fPX23PwfhnykfqnC2xRxOnVw5XuGIaA==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "jsesc": "bin/jsesc"
++      },
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/json5": {
++      "version": "2.2.3",
++      "resolved": "https://registry.npmjs.org/json5/-/json5-2.2.3.tgz",
++      "integrity": "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "json5": "lib/cli.js"
++      },
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/loose-envify": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/loose-envify/-/loose-envify-1.4.0.tgz",
++      "integrity": "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==",
++      "license": "MIT",
++      "dependencies": {
++        "js-tokens": "^3.0.0 || ^4.0.0"
++      },
++      "bin": {
++        "loose-envify": "cli.js"
++      }
++    },
++    "node_modules/lru-cache": {
++      "version": "5.1.1",
++      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-5.1.1.tgz",
++      "integrity": "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "yallist": "^3.0.2"
++      }
++    },
++    "node_modules/ms": {
++      "version": "2.1.3",
++      "resolved": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz",
++      "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/nanoid": {
++      "version": "3.3.12",
++      "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.12.tgz",
++      "integrity": "sha512-ZB9RH/39qpq5Vu6Y+NmUaFhQR6pp+M2Xt76XBnEwDaGcVAqhlvxrl3B2bKS5D3NH3QR76v3aSrKaF/Kiy7lEtQ==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/ai"
++        }
++      ],
++      "license": "MIT",
++      "bin": {
++        "nanoid": "bin/nanoid.cjs"
++      },
++      "engines": {
++        "node": "^10 || ^12 || ^13.7 || ^14 || >=15.0.1"
++      }
++    },
++    "node_modules/node-releases": {
++      "version": "2.0.46",
++      "resolved": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.46.tgz",
++      "integrity": "sha512-GYVXHE2KnrzAfsAjl4uP++evGFCrAU1jta4ubEjIG7YWt/64Gqv66a30yKwWczVjA6j3bM4nBwH7Pk1JmDHaxQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/picocolors": {
++      "version": "1.1.1",
++      "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
++      "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
++      "dev": true,
++      "license": "ISC"
++    },
++    "node_modules/postcss": {
++      "version": "8.5.15",
++      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.15.tgz",
++      "integrity": "sha512-FfR8sjd4em2T6fb3I2MwAJU7HWVMr9zba+enmQeeWFfCbm+UOC/0X4DS8XtpUTMwWMGbjKYP7xjfNekzyGmB3A==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/postcss/"
++        },
++        {
++          "type": "tidelift",
++          "url": "https://tidelift.com/funding/github/npm/postcss"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/ai"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "nanoid": "^3.3.12",
++        "picocolors": "^1.1.1",
++        "source-map-js": "^1.2.1"
++      },
++      "engines": {
++        "node": "^10 || ^12 || >=14"
++      }
++    },
++    "node_modules/react": {
++      "version": "18.3.1",
++      "resolved": "https://registry.npmjs.org/react/-/react-18.3.1.tgz",
++      "integrity": "sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==",
++      "license": "MIT",
++      "dependencies": {
++        "loose-envify": "^1.1.0"
++      },
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/react-dom": {
++      "version": "18.3.1",
++      "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-18.3.1.tgz",
++      "integrity": "sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw==",
++      "license": "MIT",
++      "dependencies": {
++        "loose-envify": "^1.1.0",
++        "scheduler": "^0.23.2"
++      },
++      "peerDependencies": {
++        "react": "^18.3.1"
++      }
++    },
++    "node_modules/react-refresh": {
++      "version": "0.17.0",
++      "resolved": "https://registry.npmjs.org/react-refresh/-/react-refresh-0.17.0.tgz",
++      "integrity": "sha512-z6F7K9bV85EfseRCp2bzrpyQ0Gkw1uLoCel9XBVWPg/TjRj94SkJzUTGfOa4bs7iJvBWtQG0Wq7wnI0syw3EBQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/rollup": {
++      "version": "4.60.4",
++      "resolved": "https://registry.npmjs.org/rollup/-/rollup-4.60.4.tgz",
++      "integrity": "sha512-WHeFSbZYsPu3+bLoNRUuAO+wavNlocOPf3wSHTP7hcFKVnJeWsYlCDbr3mTS14FCizf9ccIxXA8sGL8zKeQN3g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/estree": "1.0.8"
++      },
++      "bin": {
++        "rollup": "dist/bin/rollup"
++      },
++      "engines": {
++        "node": ">=18.0.0",
++        "npm": ">=8.0.0"
++      },
++      "optionalDependencies": {
++        "@rollup/rollup-android-arm-eabi": "4.60.4",
++        "@rollup/rollup-android-arm64": "4.60.4",
++        "@rollup/rollup-darwin-arm64": "4.60.4",
++        "@rollup/rollup-darwin-x64": "4.60.4",
++        "@rollup/rollup-freebsd-arm64": "4.60.4",
++        "@rollup/rollup-freebsd-x64": "4.60.4",
++        "@rollup/rollup-linux-arm-gnueabihf": "4.60.4",
++        "@rollup/rollup-linux-arm-musleabihf": "4.60.4",
++        "@rollup/rollup-linux-arm64-gnu": "4.60.4",
++        "@rollup/rollup-linux-arm64-musl": "4.60.4",
++        "@rollup/rollup-linux-loong64-gnu": "4.60.4",
++        "@rollup/rollup-linux-loong64-musl": "4.60.4",
++        "@rollup/rollup-linux-ppc64-gnu": "4.60.4",
++        "@rollup/rollup-linux-ppc64-musl": "4.60.4",
++        "@rollup/rollup-linux-riscv64-gnu": "4.60.4",
++        "@rollup/rollup-linux-riscv64-musl": "4.60.4",
++        "@rollup/rollup-linux-s390x-gnu": "4.60.4",
++        "@rollup/rollup-linux-x64-gnu": "4.60.4",
++        "@rollup/rollup-linux-x64-musl": "4.60.4",
++        "@rollup/rollup-openbsd-x64": "4.60.4",
++        "@rollup/rollup-openharmony-arm64": "4.60.4",
++        "@rollup/rollup-win32-arm64-msvc": "4.60.4",
++        "@rollup/rollup-win32-ia32-msvc": "4.60.4",
++        "@rollup/rollup-win32-x64-gnu": "4.60.4",
++        "@rollup/rollup-win32-x64-msvc": "4.60.4",
++        "fsevents": "~2.3.2"
++      }
++    },
++    "node_modules/scheduler": {
++      "version": "0.23.2",
++      "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.23.2.tgz",
++      "integrity": "sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==",
++      "license": "MIT",
++      "dependencies": {
++        "loose-envify": "^1.1.0"
++      }
++    },
++    "node_modules/semver": {
++      "version": "6.3.1",
++      "resolved": "https://registry.npmjs.org/semver/-/semver-6.3.1.tgz",
++      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==",
++      "dev": true,
++      "license": "ISC",
++      "bin": {
++        "semver": "bin/semver.js"
++      }
++    },
++    "node_modules/source-map-js": {
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.1.tgz",
++      "integrity": "sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==",
++      "dev": true,
++      "license": "BSD-3-Clause",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/update-browserslist-db": {
++      "version": "1.2.3",
++      "resolved": "https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.2.3.tgz",
++      "integrity": "sha512-Js0m9cx+qOgDxo0eMiFGEueWztz+d4+M3rGlmKPT+T4IS/jP4ylw3Nwpu6cpTTP8R1MAC1kF4VbdLt3ARf209w==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/browserslist"
++        },
++        {
++          "type": "tidelift",
++          "url": "https://tidelift.com/funding/github/npm/browserslist"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/ai"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "escalade": "^3.2.0",
++        "picocolors": "^1.1.1"
++      },
++      "bin": {
++        "update-browserslist-db": "cli.js"
++      },
++      "peerDependencies": {
++        "browserslist": ">= 4.21.0"
++      }
++    },
++    "node_modules/vite": {
++      "version": "5.4.21",
++      "resolved": "https://registry.npmjs.org/vite/-/vite-5.4.21.tgz",
++      "integrity": "sha512-o5a9xKjbtuhY6Bi5S3+HvbRERmouabWbyUcpXXUA1u+GNUKoROi9byOJ8M0nHbHYHkYICiMlqxkg1KkYmm25Sw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "esbuild": "^0.21.3",
++        "postcss": "^8.4.43",
++        "rollup": "^4.20.0"
++      },
++      "bin": {
++        "vite": "bin/vite.js"
++      },
++      "engines": {
++        "node": "^18.0.0 || >=20.0.0"
++      },
++      "funding": {
++        "url": "https://github.com/vitejs/vite?sponsor=1"
++      },
++      "optionalDependencies": {
++        "fsevents": "~2.3.3"
++      },
++      "peerDependencies": {
++        "@types/node": "^18.0.0 || >=20.0.0",
++        "less": "*",
++        "lightningcss": "^1.21.0",
++        "sass": "*",
++        "sass-embedded": "*",
++        "stylus": "*",
++        "sugarss": "*",
++        "terser": "^5.4.0"
++      },
++      "peerDependenciesMeta": {
++        "@types/node": {
++          "optional": true
++        },
++        "less": {
++          "optional": true
++        },
++        "lightningcss": {
++          "optional": true
++        },
++        "sass": {
++          "optional": true
++        },
++        "sass-embedded": {
++          "optional": true
++        },
++        "stylus": {
++          "optional": true
++        },
++        "sugarss": {
++          "optional": true
++        },
++        "terser": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/yallist": {
++      "version": "3.1.1",
++      "resolved": "https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz",
++      "integrity": "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==",
++      "dev": true,
++      "license": "ISC"
++    }
++  }
++}
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000..ef5290d
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,20 @@
++{
++  "name": "stratos",
++  "private": true,
++  "version": "0.1.0",
++  "type": "module",
++  "description": "Stratos — custom AI agents that run your workflows 24/7, with a human in the loop.",
++  "scripts": {
++    "dev": "vite",
++    "build": "vite build",
++    "preview": "vite preview"
++  },
++  "dependencies": {
++    "react": "^18.3.1",
++    "react-dom": "^18.3.1"
++  },
++  "devDependencies": {
++    "@vitejs/plugin-react": "^4.3.4",
++    "vite": "^5.4.10"
++  }
++}
+diff --git a/src/App.jsx b/src/App.jsx
+new file mode 100644
+index 0000000..0025670
+--- /dev/null
++++ b/src/App.jsx
+@@ -0,0 +1,48 @@
++import { useEffect, useState } from 'react';
++import { Nav } from './components/Nav.jsx';
++import { Hero } from './components/Hero.jsx';
++import { WorkflowViz } from './components/WorkflowViz.jsx';
++import { Stats } from './components/Stats.jsx';
++import { BentoServices } from './components/BentoServices.jsx';
++import { ProductsGrid } from './components/ProductsGrid.jsx';
++import { Faq } from './components/Faq.jsx';
++import { LeadForm } from './components/LeadForm.jsx';
++import { Footer } from './components/Footer.jsx';
++import { Concierge } from './components/Concierge.jsx';
++
++export function App() {
++  const [theme, setTheme] = useState(() =>
++    window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
++  );
++
++  useEffect(() => {
++    document.documentElement.setAttribute('data-theme', theme);
++  }, [theme]);
++
++  return (
++    <>
++      <div className="bg-fx" aria-hidden="true">
++        <div className="grid"></div>
++        <div className="orb a"></div>
++        <div className="orb b"></div>
++      </div>
++      <svg className="grain" aria-hidden="true">
++        <filter id="n">
++          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" />
++        </filter>
++        <rect width="100%" height="100%" filter="url(#n)" />
++      </svg>
++
++      <Nav theme={theme} onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} />
++      <Hero />
++      <WorkflowViz />
++      <Stats />
++      <BentoServices />
++      <ProductsGrid />
++      <Faq />
++      <LeadForm />
++      <Footer />
++      <Concierge />
++    </>
++  );
++}
+diff --git a/src/assets/icons.js b/src/assets/icons.js
+new file mode 100644
+index 0000000..ed650dc
+--- /dev/null
++++ b/src/assets/icons.js
+@@ -0,0 +1,33 @@
++/* Stratos icon catalog — path-only SVG strings.
++   viewBox 0 0 24 24 · stroke="currentColor" · stroke-width 1.8 default.
++   Stroke-linecap is butt (default) on purpose — keeps icons feeling
++   engineered rather than rounded. */
++
++export const ICONS = {
++  bolt:    '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
++  search:  '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
++  doc:     '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
++  image:   '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
++  person:  '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
++  send:    '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
++  chart:   '<path d="M3 3v18h18M8 17V9M13 17V5M18 17v-6"/>',
++  list:    '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
++  chat:    '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
++  brain:   '<path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-5 0V18a3 3 0 0 1-1-5.8 3 3 0 0 1 1-6.2A2.5 2.5 0 0 1 9.5 2z"/>',
++  shield:  '<path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/><path d="M9 12l2 2 4-4"/>',
++  arrowR:  '<path d="M5 12h14M13 6l6 6-6 6"/>',
++  play:    '<path d="M8 5v14l11-7z"/>',
++  check:   '<path d="M20 6 9 17l-5-5"/>',
++  plus:    '<path d="M12 5v14M5 12h14"/>',
++  close:   '<path d="M18 6 6 18M6 6l12 12"/>',
++  burger:  '<path d="M3 6h18M3 12h18M3 18h18"/>',
++  sun:     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
++  moon:    '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
++  agent:   '<circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="4" r="1.7"/><circle cx="5" cy="19" r="1.7"/><circle cx="19" cy="19" r="1.7"/><path d="M12 5.7v3.7M10.2 13.7 6.4 17.5M13.8 13.7 17.6 17.5"/>',
++  advisor: '<path d="M12 3v3M5 8l2 2M19 8l-2 2M3 16h4M17 16h4"/><circle cx="12" cy="14" r="5"/>',
++  ops:     '<path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/><circle cx="14" cy="18" r="2"/>',
++  link:    '<path d="M9 12a3 3 0 0 1 3-3h2a3 3 0 0 1 0 6h-1M15 12a3 3 0 0 1-3 3h-2a3 3 0 0 1 0-6h1"/>',
++  code:    '<path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/>',
++  envelope:'<path d="M3 7l9 6 9-6M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7M3 7l9-4 9 4"/>',
++  monitor: '<path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
++};
+diff --git a/src/assets/logo-mark.svg b/src/assets/logo-mark.svg
+new file mode 100644
+index 0000000..2656417
+--- /dev/null
++++ b/src/assets/logo-mark.svg
+@@ -0,0 +1,6 @@
++
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" aria-label="Stratos">
++  <circle cx="16" cy="16" r="12.5" stroke="#2fe0cf" stroke-width="1.6"></circle>
++  <circle cx="16" cy="16" r="3.5" fill="#2fe0cf"></circle>
++  <circle cx="25" cy="7" r="2.8" fill="#ff9159"></circle>
++</svg>
+\ No newline at end of file
+diff --git a/src/assets/logo-wordmark.svg b/src/assets/logo-wordmark.svg
+new file mode 100644
+index 0000000..0fde563
+--- /dev/null
++++ b/src/assets/logo-wordmark.svg
+@@ -0,0 +1,6 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 32" width="170" height="32" fill="none" aria-label="Stratos">
++  <circle cx="16" cy="16" r="12.5" stroke="#2fe0cf" stroke-width="1.6"></circle>
++  <circle cx="16" cy="16" r="3.5" fill="#2fe0cf"></circle>
++  <circle cx="25" cy="7" r="2.8" fill="#ff9159"></circle>
++  <text x="44" y="22" font-family="&#39;Bricolage Grotesque&#39;, system-ui, sans-serif" font-weight="800" font-size="20" letter-spacing="-0.4" fill="#eaeef4">Stratos</text>
++</svg>
+\ No newline at end of file
+diff --git a/src/components/BentoServices.jsx b/src/components/BentoServices.jsx
+new file mode 100644
+index 0000000..ebcf52a
+--- /dev/null
++++ b/src/components/BentoServices.jsx
+@@ -0,0 +1,53 @@
++import { Icon } from './Icon.jsx';
++
++export function BentoServices() {
++  return (
++    <section className="section" id="services">
++      <div className="wrap">
++        <div className="sec-head">
++          <span className="kicker">What we build</span>
++          <h2>Custom, not cookie-cutter.</h2>
++          <p className="lead">
++            Every engagement is built around <em>your</em> workflow. Two flagship offers, plus the supporting work that wires AI into how you actually operate.
++          </p>
++        </div>
++        <div className="bento">
++          <a href="#demo" className="cell feature">
++            <div className="cic"><Icon name="agent" stroke={1.8} /></div>
++            <h3>AI Agents</h3>
++            <p>Custom agents that run multi-step workflows end-to-end — research, drafting, analysis, action — pausing for your approval where it counts.</p>
++          </a>
++          <a href="#demo" className="cell feature warm">
++            <div className="cic"><Icon name="chat" stroke={1.8} /></div>
++            <h3>Chatbots</h3>
++            <p>Customer-facing assistants that answer accurately from your knowledge base and escalate to a human the moment confidence drops.</p>
++          </a>
++          <div className="cell">
++            <span className="tag">ADVISORY</span>
++            <div className="cic"><Icon name="advisor" stroke={1.8} /></div>
++            <h3>AI Consulting</h3>
++            <p>Where AI fits, what it's worth, and how to roll it out.</p>
++          </div>
++          <div className="cell">
++            <span className="tag">OPS</span>
++            <div className="cic"><Icon name="ops" stroke={1.8} /></div>
++            <h3>Automations</h3>
++            <p>Connect the busywork between your existing tools.</p>
++          </div>
++          <div className="cell">
++            <span className="tag">CONNECT</span>
++            <div className="cic"><Icon name="link" stroke={1.8} /></div>
++            <h3>Integrations</h3>
++            <p>Wire agents into your CRM, CMS, data and stack.</p>
++          </div>
++          <div className="cell">
++            <span className="tag">BUILD</span>
++            <div className="cic"><Icon name="code" stroke={1.8} /></div>
++            <h3>Web Development</h3>
++            <p>Fast, modern React builds — like this one.</p>
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/Concierge.jsx b/src/components/Concierge.jsx
+new file mode 100644
+index 0000000..18ee52a
+--- /dev/null
++++ b/src/components/Concierge.jsx
+@@ -0,0 +1,95 @@
++import { useEffect, useRef, useState } from 'react';
++import { Icon } from './Icon.jsx';
++
++const BOOK_LINK = '<a href="#demo">book a free demo / POC</a>';
++
++function reply(q) {
++  const m = q.toLowerCase();
++  if (/(price|cost|much|budget|pricing|quote)/.test(m))
++    return `Engagements are <b>scoped per project</b> — there's no fixed price list, because the cost depends on your workflow and integrations. Every project starts with a <b>free demo / POC</b> so you can see the value first. Want to ${BOOK_LINK}?`;
++  if (/(human|loop|control|approve|oversight|trust|safe|risk)/.test(m))
++    return `That's the core idea: the agent runs the workflow automatically but <b>pauses for a human</b> to review, edit or approve at the moments that matter. The visualizer on this page shows exactly where that pause lands. Want me to help you ${BOOK_LINK}?`;
++  if (/(content|blog|writing|copy|article|marketing)/.test(m))
++    return `Our <b>Content Marketing Agent</b> takes a brief, researches, drafts the copy and generates on-brand images — then pauses for your approval before publishing. In our POC that turned a ~4-hour task into ~6 minutes. Shall we ${BOOK_LINK} to tailor one to you?`;
++  if (/(seo|audit|crawl|ranking|search)/.test(m))
++    return `The <b>SEO Audit Agent</b> crawls a site, analyzes technical &amp; on-page signals, prioritizes fixes by impact, and (after a human review) delivers an action plan — collapsing days of manual work into minutes. Want to ${BOOK_LINK}?`;
++  if (/(chatbot|support|customer|chat|service)/.test(m))
++    return `We build customer-facing <b>chatbots</b> that answer from your knowledge base and <b>escalate to a human when confidence is low</b> — so you get instant 24/7 replies without robotic guesses. This concierge is a small taste of it. Care to ${BOOK_LINK}?`;
++  if (/(dev|code|developer|build|app|website)/.test(m))
++    return `Two things here: our <b>Developer Agent</b> ships production-ready code, and we also do <b>web development</b> — this very site is an example. Want to ${BOOK_LINK} to talk through a build?`;
++  if (/(demo|book|call|meeting|start|talk|contact|poc)/.test(m))
++    return `Great — the free demo / POC is the best first step: a real agent running on a slice of your workflow, no commitment. Tap here to ${BOOK_LINK} and tell us what you'd automate.`;
++  if (/(workflow|fit|automate|process|use case|help)/.test(m))
++    return `Tell me the task you keep redoing — content production, support triage, recurring audits, data entry — and I'll tell you how an agent would run it with you approving the key step. Or just ${BOOK_LINK} and we'll map it together.`;
++  if (/(claude|hermes|model|tech|stack|api)/.test(m))
++    return `We build on <b>Claude</b> (Anthropic) for quality, with <b>Hermes</b> as an optional cost-tier, on a React + FastAPI stack. Keys stay server-side. Want to ${BOOK_LINK} to discuss your stack?`;
++  if (/^(hi|hello|hey|yo)\b/.test(m))
++    return `Hey! I can explain our AI agents, chatbots and pricing, or get you set up with a free demo. What would help most?`;
++  return `Good question. Stratos builds <b>custom AI agents and chatbots</b> that automate workflows 24/7 with a human in the loop. I can go deeper on our agents, chatbots, process or pricing — or you can ${BOOK_LINK} and we'll map your specific case.`;
++}
++
++export function Concierge() {
++  const [open, setOpen] = useState(false);
++  const [msgs, setMsgs] = useState([
++    { who: 'bot', html: "Hi — I'm the Stratos concierge. I can explain how a custom AI agent could fit your workflow, walk you through what we've built, or get you booked for a free demo. What are you working on?" },
++  ]);
++  const [input, setInput] = useState('');
++  const bodyRef = useRef(null);
++
++  useEffect(() => {
++    if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
++  }, [msgs]);
++
++  const send = (text) => {
++    const v = (text || input).trim();
++    if (!v) return;
++    setInput('');
++    setMsgs((m) => [...m, { who: 'me', html: v }]);
++    setTimeout(() => setMsgs((m) => [...m, { who: 'bot', html: reply(v) }]), 500);
++  };
++
++  return (
++    <>
++      <button
++        className={'cc-launch' + (open ? ' open' : '')}
++        onClick={() => setOpen((o) => !o)}
++        aria-label="Open Stratos concierge"
++      >
++        <Icon name="chat" stroke={2} />
++      </button>
++      <div className={'cc-panel' + (open ? '' : ' closed')} role="dialog" aria-label="Stratos concierge">
++        <div className="cc-head">
++          <div className="av"><Icon name="agent" stroke={2} /></div>
++          <div>
++            <div className="ti">Stratos concierge</div>
++            <div className="st">online</div>
++          </div>
++          <button className="x" onClick={() => setOpen(false)} aria-label="Close">
++            <Icon name="close" stroke={2} size={18} />
++          </button>
++        </div>
++        <div className="cc-body" ref={bodyRef}>
++          {msgs.map((m, i) => (
++            <div key={i} className={'msg ' + m.who} dangerouslySetInnerHTML={{ __html: m.html }} />
++          ))}
++        </div>
++        <div className="cc-sugg">
++          {['How would an agent fit my workflow?', 'Show me the content agent', 'What does it cost?', 'Book a demo'].map((t) => (
++            <button key={t} onClick={() => send(t)}>{t}</button>
++          ))}
++        </div>
++        <div className="cc-input">
++          <input
++            placeholder="Ask about Stratos…"
++            aria-label="Message"
++            value={input}
++            onChange={(e) => setInput(e.target.value)}
++            onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
++          />
++          <button onClick={() => send()} aria-label="Send"><Icon name="send" stroke={2} /></button>
++        </div>
++        <div className="cc-demo-note">DEMO CONCIERGE · in production this is powered by Claude via /api/chat</div>
++      </div>
++    </>
++  );
++}
+diff --git a/src/components/Faq.jsx b/src/components/Faq.jsx
+new file mode 100644
+index 0000000..2667fa5
+--- /dev/null
++++ b/src/components/Faq.jsx
+@@ -0,0 +1,38 @@
++import { Icon } from './Icon.jsx';
++
++const QA = [
++  { q: 'How much does a custom AI agent cost?',
++    a: "Engagements are scoped per project rather than sold from a fixed price list — pricing depends on the workflow's complexity and the integrations involved. Every build starts with a free demo / POC, so you can see real value before any budget commitment." },
++  { q: 'What does "human in the loop" actually mean?',
++    a: 'The agent runs the workflow automatically but pauses at the moments that matter — for a person to review, edit or approve before it continues. You keep control of quality, brand and risk while the agent handles the repetitive work around it. The visualizer above shows exactly where that pause lands.' },
++  { q: 'Will an agent fit my existing tools?',
++    a: "That's the integration step. Agents are wired into your CRM, CMS, data sources and the rest of your stack via APIs and webhooks, so the automation lives inside your real daily flow rather than as a separate tool to check." },
++  { q: 'How fast can you ship something real?',
++    a: 'A working proof-of-concept typically lands in the first engagement — the goal is to put a real agent in front of you early, running on a slice of your actual workflow, rather than presenting concepts.' },
++  { q: 'Is my data safe?',
++    a: "API keys stay server-side, traffic runs over HTTPS, and chatbot logging is consent-aware. A dedicated data & AI-use statement describes how data and models are handled — written with AI buyers' due-diligence in mind." },
++];
++
++export function Faq() {
++  return (
++    <section className="section" id="faq">
++      <div className="wrap">
++        <div className="sec-head" style={{ textAlign: 'center', margin: '0 auto 46px', maxWidth: '64ch' }}>
++          <span className="kicker" style={{ justifyContent: 'center' }}>FAQ</span>
++          <h2>Questions, answered.</h2>
++        </div>
++        <div className="faq">
++          {QA.map((item, i) => (
++            <details key={i} className="qa" open={i === 0}>
++              <summary>
++                {item.q}
++                <span className="pm"><Icon name="plus" stroke={2.2} /></span>
++              </summary>
++              <div className="ans">{item.a}</div>
++            </details>
++          ))}
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
+new file mode 100644
+index 0000000..00177b0
+--- /dev/null
++++ b/src/components/Footer.jsx
+@@ -0,0 +1,39 @@
++import { BrandMark } from './Icon.jsx';
++
++export function Footer() {
++  return (
++    <footer>
++      <div className="wrap">
++        <div className="foot-grid">
++          <div className="foot-brand">
++            <a href="#top" className="brand"><BrandMark /> Stratos</a>
++            <p>Custom AI agents that run your workflows 24/7 — with a human in the loop where it matters.</p>
++          </div>
++          <div className="foot-col">
++            <h4>Services</h4>
++            <a href="#services">AI Agents</a>
++            <a href="#services">Chatbots</a>
++            <a href="#services">Automations</a>
++            <a href="#services">Integrations</a>
++            <a href="#services">Web Development</a>
++          </div>
++          <div className="foot-col">
++            <h4>Company</h4>
++            <a href="#products">Products</a>
++            <a href="#visualizer">Work</a>
++            <a href="#faq">FAQ</a>
++            <a href="#demo">Pricing</a>
++          </div>
++          <div className="foot-col">
++            <h4>Get started</h4>
++            <a href="#demo">Book a free demo</a>
++          </div>
++        </div>
++        <div className="foot-bottom">
++          <span>© 2026 Stratos · stratos.sbs</span>
++          <span>Privacy · Terms · Data &amp; AI Use</span>
++        </div>
++      </div>
++    </footer>
++  );
++}
+diff --git a/src/components/Hero.jsx b/src/components/Hero.jsx
+new file mode 100644
+index 0000000..87b430a
+--- /dev/null
++++ b/src/components/Hero.jsx
+@@ -0,0 +1,59 @@
++import { Icon } from './Icon.jsx';
++
++function HeroViz() {
++  return (
++    <div className="hero-viz" aria-hidden="true">
++      <div className="ring"></div>
++      <div className="ring r2"></div>
++      <div className="ring r3"></div>
++      <div className="pulse"></div>
++      <div className="ring">
++        <div className="core">
++          <Icon name="agent" stroke={1.8} />
++        </div>
++      </div>
++      <div className="sat s1"><Icon name="monitor" stroke={1.8} /></div>
++      <div className="sat s2"><Icon name="chat" stroke={1.8} /></div>
++      <div className="sat human s3" title="Human-in-the-loop"><Icon name="person" stroke={1.8} /></div>
++      <div className="sat s4"><Icon name="envelope" stroke={1.8} /></div>
++    </div>
++  );
++}
++
++export function Hero() {
++  return (
++    <section className="hero">
++      <a id="top"></a>
++      <div className="wrap hero-grid">
++        <div>
++          <span className="kicker">AI agency · custom agents &amp; chatbots</span>
++          <h1>
++            Your workflows, <span className="fg-machine">automated.</span><br />
++            Your judgment, <span className="fg-human">preserved.</span>
++          </h1>
++          <p className="lead">
++            Stratos builds custom AI agents and chatbots that run your work <strong>24/7</strong> — with a human in the loop exactly where it matters. Significant time back, full control kept.
++          </p>
++          <div className="hero-cta">
++            <a href="#demo" className="btn btn-primary">
++              Book Free Demo / POC <Icon name="arrowR" stroke={2} />
++            </a>
++            <a href="#visualizer" className="btn btn-ghost">
++              See it work <Icon name="play" />
++            </a>
++          </div>
++          <div className="trust">
++            <span className="powered">Powered by <b>Claude</b> &amp; <b>Hermes</b></span>
++            <div className="chips">
++              <span className="chip"><span className="dot"></span>Content Agent</span>
++              <span className="chip"><span className="dot"></span>SEO Audit Agent</span>
++              <span className="chip warm"><span className="dot"></span>B2C Chatbot</span>
++              <span className="chip warm"><span className="dot"></span>Developer Agent</span>
++            </div>
++          </div>
++        </div>
++        <div><HeroViz /></div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/Icon.jsx b/src/components/Icon.jsx
+new file mode 100644
+index 0000000..00c3b21
+--- /dev/null
++++ b/src/components/Icon.jsx
+@@ -0,0 +1,27 @@
++import { ICONS } from '../assets/icons.js';
++
++export function Icon({ name, size, stroke = 1.8, style, className }) {
++  const paths = ICONS[name] || '';
++  const filled = name === 'play';
++  return (
++    <svg
++      viewBox="0 0 24 24"
++      fill={filled ? 'currentColor' : 'none'}
++      stroke="currentColor"
++      strokeWidth={stroke}
++      style={{ width: size, height: size, ...style }}
++      className={className}
++      dangerouslySetInnerHTML={{ __html: paths }}
++    />
++  );
++}
++
++export function BrandMark({ size = 30 }) {
++  return (
++    <svg className="mark" viewBox="0 0 32 32" fill="none" style={{ width: size, height: size }} aria-hidden="true">
++      <circle cx="16" cy="16" r="12.5" stroke="var(--aqua)" strokeWidth="1.6" />
++      <circle cx="16" cy="16" r="3.5" fill="var(--aqua)" />
++      <circle cx="25" cy="7" r="2.8" fill="var(--warm)" />
++    </svg>
++  );
++}
+diff --git a/src/components/LeadForm.jsx b/src/components/LeadForm.jsx
+new file mode 100644
+index 0000000..81ee3ae
+--- /dev/null
++++ b/src/components/LeadForm.jsx
+@@ -0,0 +1,83 @@
++import { useState } from 'react';
++import { Icon } from './Icon.jsx';
++
++export function LeadForm() {
++  const [sent, setSent] = useState(false);
++  const [data, setData] = useState({ name: '', email: '', company: '', role: '', message: '' });
++  const upd = (k) => (e) => setData((d) => ({ ...d, [k]: e.target.value }));
++
++  const onSubmit = (e) => {
++    e.preventDefault();
++    if (!data.name.trim() || !/^\S+@\S+\.\S+$/.test(data.email)) return;
++    setSent(true);
++  };
++
++  return (
++    <section className="section" id="demo">
++      <div className="wrap">
++        <div className="cta-final">
++          <div>
++            <span className="kicker">Book a free demo / POC</span>
++            <h2 style={{ marginTop: 14 }}>Let's automate the work<br />you keep redoing.</h2>
++            <p className="lead">
++              Tell us what you'd automate. We'll come back with a plan — and, in the free POC, a real agent running on a slice of it.
++            </p>
++            <div className="cta-list">
++              <div className="li"><Icon name="check" stroke={2.2} /> Free, no commitment, no card required</div>
++              <div className="li"><Icon name="check" stroke={2.2} /> A working proof-of-concept, not slides</div>
++              <div className="li"><Icon name="check" stroke={2.2} /> A clear estimate of hours saved</div>
++            </div>
++          </div>
++          <div className="form">
++            {!sent && (
++              <form onSubmit={onSubmit} noValidate>
++                <div className="row">
++                  <div className="field">
++                    <label htmlFor="f-name">Name</label>
++                    <input id="f-name" required placeholder="Jane Doe" value={data.name} onChange={upd('name')} />
++                  </div>
++                  <div className="field">
++                    <label htmlFor="f-email">Work email</label>
++                    <input id="f-email" type="email" required placeholder="jane@company.com" value={data.email} onChange={upd('email')} />
++                  </div>
++                </div>
++                <div className="row">
++                  <div className="field">
++                    <label htmlFor="f-company">Company</label>
++                    <input id="f-company" placeholder="Acme Inc." value={data.company} onChange={upd('company')} />
++                  </div>
++                  <div className="field">
++                    <label htmlFor="f-role">Role</label>
++                    <select id="f-role" value={data.role} onChange={upd('role')}>
++                      <option value="">Select…</option>
++                      <option>Marketing Manager</option>
++                      <option>Business Owner / Founder</option>
++                      <option>Product Manager</option>
++                      <option>Agency Lead</option>
++                      <option>Other</option>
++                    </select>
++                  </div>
++                </div>
++                <div className="field">
++                  <label htmlFor="f-msg">What would you automate?</label>
++                  <textarea id="f-msg" placeholder="e.g. weekly blog production, support triage, recurring SEO audits…" value={data.message} onChange={upd('message')}></textarea>
++                </div>
++                <button type="submit" className="btn btn-primary">
++                  Request my free demo <Icon name="arrowR" stroke={2} />
++                </button>
++                <p className="priv">We'll only use this to reach out about your demo. No spam.</p>
++              </form>
++            )}
++            {sent && (
++              <div className="form-ok">
++                <div className="ico"><Icon name="check" stroke={2.2} /></div>
++                <h3>Request received.</h3>
++                <p>Thanks — we'll be in touch shortly to schedule your free demo / POC.</p>
++              </div>
++            )}
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/Nav.jsx b/src/components/Nav.jsx
+new file mode 100644
+index 0000000..4a01e6e
+--- /dev/null
++++ b/src/components/Nav.jsx
+@@ -0,0 +1,42 @@
++import { useEffect, useState } from 'react';
++import { Icon, BrandMark } from './Icon.jsx';
++
++export function Nav({ theme, onToggleTheme }) {
++  const [scrolled, setScrolled] = useState(false);
++
++  useEffect(() => {
++    const onScroll = () => setScrolled(window.scrollY > 20);
++    window.addEventListener('scroll', onScroll, { passive: true });
++    onScroll();
++    return () => window.removeEventListener('scroll', onScroll);
++  }, []);
++
++  return (
++    <header className={'nav' + (scrolled ? ' scrolled' : '')}>
++      <div className="nav-inner">
++        <a href="#top" className="brand" aria-label="Stratos home">
++          <BrandMark />
++          Stratos
++        </a>
++        <nav className="nav-links">
++          <a href="#services">Services</a>
++          <a href="#products">Products</a>
++          <a href="#visualizer">Work</a>
++          <a href="#faq">FAQ</a>
++          <a href="#demo">Contact</a>
++        </nav>
++        <div className="nav-right">
++          <button
++            className="theme-btn"
++            onClick={onToggleTheme}
++            aria-label="Toggle theme"
++            title="Toggle light / dark"
++          >
++            <Icon name={theme === 'dark' ? 'moon' : 'sun'} stroke={2} />
++          </button>
++          <a href="#demo" className="btn btn-primary nav-cta">Book Free Demo</a>
++        </div>
++      </div>
++    </header>
++  );
++}
+diff --git a/src/components/ProductsGrid.jsx b/src/components/ProductsGrid.jsx
+new file mode 100644
+index 0000000..b98421d
+--- /dev/null
++++ b/src/components/ProductsGrid.jsx
+@@ -0,0 +1,35 @@
++import { Icon } from './Icon.jsx';
++
++const PRODUCTS = [
++  { icon: 'doc',    title: 'Content Marketing Agent', desc: 'Generates complete content — copy and on-brand images — from a brief.',  saved: '~4 hrs → ~6 min' },
++  { icon: 'search', title: 'SEO Audit Agent',         desc: 'Crawls, analyzes and prioritizes fixes into an actionable report.',      saved: 'days → minutes' },
++  { icon: 'chat',   title: 'B2C Chatbot',             desc: 'Customer-facing conversational agent with human escalation.',            saved: 'instant replies, 24/7' },
++  { icon: 'code',   title: 'Developer Agent',         desc: 'Production-ready: ships usable, reviewable code.',                       saved: 'ships working code' },
++];
++
++export function ProductsGrid() {
++  return (
++    <section className="section" id="products">
++      <div className="wrap">
++        <div className="sec-head">
++          <span className="kicker">Proof you ship</span>
++          <h2>Four agents we've already built.</h2>
++          <p className="lead">
++            Not concepts — working products. Each one becomes the starting point for something customized to you.
++          </p>
++        </div>
++        <div className="prod-grid">
++          {PRODUCTS.map((p, i) => (
++            <a key={i} href="#demo" className="prod">
++              <span className="built">Built</span>
++              <div className="pic"><Icon name={p.icon} stroke={1.8} /></div>
++              <h3>{p.title}</h3>
++              <p>{p.desc}</p>
++              <span className="saved">{p.saved}</span>
++            </a>
++          ))}
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/Stats.jsx b/src/components/Stats.jsx
+new file mode 100644
+index 0000000..2cff315
+--- /dev/null
++++ b/src/components/Stats.jsx
+@@ -0,0 +1,29 @@
++export function Stats() {
++  return (
++    <section className="section" id="why">
++      <div className="wrap">
++        <div className="sec-head">
++          <span className="kicker">The problem</span>
++          <h2>Repetitive work is eating your week.</h2>
++          <p className="lead">
++            Marketing teams, agencies and product teams lose hours to manual, repeatable tasks. The fix isn't more headcount — it's a custom agent that runs the workflow, with you approving what matters.
++          </p>
++        </div>
++        <div className="stat-row">
++          <div className="stat">
++            <div className="num"><span>~4 hrs</span></div>
++            <div className="lab">to produce one publish-ready blog post manually — vs minutes with a content agent.</div>
++          </div>
++          <div className="stat">
++            <div className="num">24<span>/7</span></div>
++            <div className="lab">Agents don't sleep. Work continues overnight, across timezones, without burnout.</div>
++          </div>
++          <div className="stat">
++            <div className="num">100<span>%</span></div>
++            <div className="lab">Human oversight kept on the decisions that carry quality, brand or compliance risk.</div>
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/WorkflowViz.jsx b/src/components/WorkflowViz.jsx
+new file mode 100644
+index 0000000..54142d9
+--- /dev/null
++++ b/src/components/WorkflowViz.jsx
+@@ -0,0 +1,211 @@
++import { useEffect, useRef, useState } from 'react';
++import { Icon } from './Icon.jsx';
++
++const SCENARIOS = [
++  {
++    label: 'Content Agent', icon: 'doc',
++    saved: 234, suffix: ' min',
++    cl: '≈ 3 h 54 m saved per post · ~4 hrs manual → ~6 min',
++    out: <><b>Blog post + images</b> ready in ~6 min vs ~4 hrs manual.</>,
++    nodes: [
++      { t: 'Brief in',         s: 'topic + keywords',       i: 'bolt' },
++      { t: 'Research',         s: 'sources + outline',      i: 'search' },
++      { t: 'Draft',            s: 'long-form copy',         i: 'doc' },
++      { t: 'Generate images',  s: 'on-brand visuals',       i: 'image' },
++      { t: 'Human approval',   s: 'review · edit · approve', i: 'person', human: true },
++      { t: 'Publish',          s: 'schedule + post',        i: 'send' },
++    ],
++  },
++  {
++    label: 'SEO Audit', icon: 'search',
++    saved: 71, suffix: ' hrs',
++    cl: '≈ 3 days → ~12 min per audit',
++    out: <><b>Full audit + prioritized fixes</b> in ~12 min vs days of manual work.</>,
++    nodes: [
++      { t: 'URL in',       s: 'site to audit',  i: 'bolt' },
++      { t: 'Crawl',        s: 'pages + assets', i: 'search' },
++      { t: 'Analyze',      s: 'tech + on-page', i: 'chart' },
++      { t: 'Prioritize',   s: 'impact ranking', i: 'list' },
++      { t: 'Human review', s: 'validate fixes', i: 'person', human: true },
++      { t: 'Report',       s: 'action plan',    i: 'doc' },
++    ],
++  },
++  {
++    label: 'Support Chatbot', icon: 'chat',
++    saved: null, special247: true,
++    cl: 'instant replies · humans handle only low-confidence cases',
++    out: <><b>Instant answers, 24/7</b> — escalated to a human only when confidence is low.</>,
++    nodes: [
++      { t: 'Message in',         s: 'customer query',          i: 'chat' },
++      { t: 'Classify intent',    s: 'route + tag',             i: 'brain' },
++      { t: 'Retrieve answer',    s: 'from knowledge base',     i: 'search' },
++      { t: 'Draft reply',        s: 'on-brand response',       i: 'doc' },
++      { t: 'Escalate if unsure', s: 'low-confidence → human',  i: 'shield', human: true },
++      { t: 'Send',               s: 'reply + log',             i: 'send' },
++    ],
++  },
++];
++
++export function WorkflowViz() {
++  const [scn, setScn] = useState(0);
++  const [active, setActive] = useState(-1);
++  const [done, setDone] = useState([]);
++  const [waiting, setWaiting] = useState(false);
++  const [running, setRunning] = useState(false);
++  const [editLabel, setEditLabel] = useState(null);
++  const [output, setOutput] = useState(null);
++  const [counter, setCounter] = useState(0);
++
++  const sc = SCENARIOS[scn];
++  const timeoutRef = useRef(null);
++  const countRef = useRef(null);
++
++  useEffect(() => {
++    setActive(-1); setDone([]); setWaiting(false); setRunning(false);
++    setEditLabel(null); setOutput(null); setCounter(0);
++    if (timeoutRef.current) clearTimeout(timeoutRef.current);
++    if (countRef.current) clearInterval(countRef.current);
++  }, [scn]);
++
++  useEffect(() => {
++    return () => {
++      if (timeoutRef.current) clearTimeout(timeoutRef.current);
++      if (countRef.current) clearInterval(countRef.current);
++    };
++  }, []);
++
++  const finish = () => {
++    setRunning(false);
++    setActive(-1);
++    setOutput(sc.out);
++    if (sc.special247) {
++      setCounter('24/7');
++    } else {
++      let n = 0;
++      const target = sc.saved;
++      const stepN = Math.max(1, target / 40);
++      countRef.current = setInterval(() => {
++        n += stepN;
++        if (n >= target) { n = target; clearInterval(countRef.current); }
++        setCounter(Math.round(n) + sc.suffix);
++      }, 22);
++    }
++  };
++
++  const step = (i) => {
++    if (i >= sc.nodes.length) { finish(); return; }
++    setActive(i);
++    if (sc.nodes[i].human) {
++      setWaiting(true);
++      return;
++    }
++    timeoutRef.current = setTimeout(() => {
++      setDone((d) => [...d, i]);
++      step(i + 1);
++    }, 680);
++  };
++
++  const run = () => {
++    if (running) return;
++    setActive(-1); setDone([]); setWaiting(false); setOutput(null);
++    setCounter(0); setEditLabel(null);
++    setRunning(true);
++    timeoutRef.current = setTimeout(() => step(0), 120);
++  };
++
++  const approve = () => {
++    setWaiting(false);
++    setDone((d) => [...d, active]);
++    const next = active + 1;
++    timeoutRef.current = setTimeout(() => step(next), 300);
++  };
++
++  const edit = () => {
++    setEditLabel(active);
++  };
++
++  return (
++    <section className="viz-wrap" id="visualizer">
++      <div className="wrap">
++        <div className="sec-head">
++          <span className="kicker">Signature · the website is the demo</span>
++          <h2>Watch an agent actually work.</h2>
++          <p className="lead">
++            Pick a workflow. Hit run. The agent executes node-by-node and pauses at the{' '}
++            <strong style={{ color: 'var(--warm)' }}>human-in-the-loop</strong> step — so you see exactly where control stays with you.
++          </p>
++        </div>
++
++        <div className="viz-shell">
++          <div className="viz-top">
++            <div className="viz-tabs" role="tablist" aria-label="Workflow scenarios">
++              {SCENARIOS.map((s, i) => (
++                <button
++                  key={i}
++                  className="viz-tab"
++                  role="tab"
++                  aria-selected={scn === i}
++                  onClick={() => setScn(i)}
++                >
++                  <Icon name={s.icon} stroke={2} /> {s.label}
++                </button>
++              ))}
++            </div>
++            <span className="viz-247"><span className="live"></span>runs 24/7</span>
++          </div>
++
++          <div className="canvas">
++            <div className="nodes">
++              {sc.nodes.map((n, i) => {
++                const cls = [
++                  'node',
++                  n.human ? 'human' : '',
++                  active === i ? 'active' : '',
++                  done.includes(i) ? 'done' : '',
++                  active === i && waiting ? 'waiting' : '',
++                ].filter(Boolean).join(' ');
++                return (
++                  <div key={i} className={cls}>
++                    <span className="nstep">{i + 1}</span>
++                    <div className="nh">
++                      <div className="nic"><Icon name={n.i} stroke={1.8} /></div>
++                      <div className="ntitle">{n.t}</div>
++                    </div>
++                    <div className="nsub" style={editLabel === i ? { color: 'var(--warm)' } : null}>
++                      {editLabel === i ? 'edited · re-approved' : n.s}
++                    </div>
++                    {active === i && waiting && (
++                      <div className="approve">
++                        <button className="ap" onClick={approve}>✓ Approve</button>
++                        <button className="ed" onClick={edit}>Edit</button>
++                      </div>
++                    )}
++                  </div>
++                );
++              })}
++            </div>
++          </div>
++
++          <div className="viz-foot">
++            <button className="run-btn" onClick={run} disabled={running}>
++              <Icon name="play" />
++              <span>{running ? (waiting ? 'Waiting for you…' : 'Running…') : (counter ? 'Run again' : 'Run workflow')}</span>
++            </button>
++            <div className="counter">
++              <span className="big" style={sc.special247 && counter === '24/7' ? { fontSize: '1.7rem' } : null}>
++                {counter || 0}
++              </span>
++              <span className="cl">{counter ? sc.cl : 'time saved appears after a run'}</span>
++            </div>
++            {output && (
++              <div className="viz-output">
++                <Icon name="check" stroke={2.2} />
++                <span>{output}</span>
++              </div>
++            )}
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/main.jsx b/src/main.jsx
+new file mode 100644
+index 0000000..c3dbe4a
+--- /dev/null
++++ b/src/main.jsx
+@@ -0,0 +1,10 @@
++import { StrictMode } from 'react';
++import { createRoot } from 'react-dom/client';
++import { App } from './App.jsx';
++import './styles/styles.css';
++
++createRoot(document.getElementById('root')).render(
++  <StrictMode>
++    <App />
++  </StrictMode>
++);
+diff --git a/src/styles/styles.css b/src/styles/styles.css
+new file mode 100644
+index 0000000..e77feaa
+--- /dev/null
++++ b/src/styles/styles.css
+@@ -0,0 +1,286 @@
++/* ============================================================
++   STRATOS MARKETING UI KIT — component CSS
++   Imports the design-system tokens, then layers on component
++   rules. Mirrors the production site closely.
++   ============================================================ */
++@import url('./tokens.css');
++
++* { box-sizing: border-box; margin: 0; padding: 0; }
++html { scroll-behavior: smooth; }
++body { overflow-x: hidden; transition: background .5s var(--ease), color .5s var(--ease); }
++a { color: inherit; text-decoration: none; }
++button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
++img { max-width: 100%; display: block; }
++
++@media (prefers-reduced-motion: reduce) {
++  html { scroll-behavior: auto; }
++  * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
++}
++
++/* ---------- atmosphere ---------- */
++.bg-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
++.bg-fx .grid {
++  position: absolute; inset: -2px;
++  background-image:
++    linear-gradient(var(--grid) 1px, transparent 1px),
++    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
++  background-size: 64px 64px;
++  -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 0%, transparent 75%);
++  mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 0%, transparent 75%);
++}
++.orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .5; animation: drift 22s var(--ease) infinite alternate; }
++.orb.a { width: 520px; height: 520px; background: var(--aqua-glow); top: -160px; left: -120px; }
++.orb.b { width: 460px; height: 460px; background: var(--warm-glow); top: 240px; right: -140px; animation-delay: -7s; }
++[data-theme="light"] .orb { opacity: .6; }
++@keyframes drift { to { transform: translate(60px, 50px) scale(1.12); } }
++.grain { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .05; mix-blend-mode: overlay; }
++
++.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--pad); position: relative; z-index: 2; }
++section { position: relative; z-index: 2; scroll-margin-top: 90px; }
++
++/* ---------- buttons ---------- */
++.btn {
++  display: inline-flex; align-items: center; gap: 10px;
++  font-weight: 600; font-size: 15px;
++  padding: 14px 22px; border-radius: var(--r-pill);
++  transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .25s;
++}
++.btn svg { width: 17px; height: 17px; }
++.btn-primary { background: var(--aqua); color: #04110f; }
++.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -10px var(--aqua-glow); }
++.btn-ghost { border: 1px solid var(--line-2); color: var(--text); background: color-mix(in srgb, var(--surface) 50%, transparent); }
++.btn-ghost:hover { border-color: var(--aqua); transform: translateY(-2px); }
++.btn-warm { background: var(--warm); color: #1a0c04; }
++.btn-warm:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -10px var(--warm-glow); }
++
++/* ---------- nav ---------- */
++header.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 60; transition: .4s var(--ease); }
++.nav-inner { max-width: var(--maxw); margin: 0 auto; padding: 14px var(--pad); display: flex; align-items: center; gap: 24px; }
++.nav.scrolled .nav-inner { padding: 10px var(--pad); }
++.nav.scrolled {
++  background: color-mix(in srgb, var(--bg) 78%, transparent);
++  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
++  border-bottom: 1px solid var(--line);
++}
++.brand { display: flex; align-items: center; gap: 11px; font-family: var(--font-display); font-weight: 800; font-size: 21px; letter-spacing: -0.02em; }
++.brand .mark { width: 30px; height: 30px; flex: none; }
++.nav-links { display: flex; gap: 6px; margin-left: auto; }
++.nav-links a { font-size: 14.5px; color: var(--text-dim); padding: 8px 13px; border-radius: 9px; transition: .2s; font-weight: 500; }
++.nav-links a:hover { color: var(--text); background: var(--surface-2); }
++.nav-right { display: flex; align-items: center; gap: 10px; }
++.theme-btn { width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--line); display: grid; place-items: center; background: var(--surface-2); transition: .25s; }
++.theme-btn:hover { border-color: var(--aqua); color: var(--aqua); }
++.theme-btn svg { width: 18px; height: 18px; }
++.nav-cta { padding: 11px 18px; font-size: 14.5px; }
++
++/* ---------- hero ---------- */
++.hero { padding: 160px 0 90px; }
++.hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 50px; align-items: center; }
++@media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; gap: 40px; } .hero { padding: 130px 0 60px; } }
++.hero h1 { margin: 22px 0 0; }
++.hero .lead { margin: 24px 0 0; }
++.hero-cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 34px; }
++.trust { margin-top: 40px; display: flex; flex-direction: column; gap: 14px; }
++.trust .powered { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; color: var(--text-faint); text-transform: uppercase; }
++.trust .powered b { color: var(--text-dim); }
++.chips { display: flex; flex-wrap: wrap; gap: 8px; }
++.chip { font-family: var(--font-mono); font-size: 12px; padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--text-dim); background: var(--surface); display: inline-flex; align-items: center; gap: 7px; }
++.chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--aqua); }
++.chip.warm .dot { background: var(--warm); }
++
++.hero-viz { position: relative; aspect-ratio: 1/1; max-width: 440px; margin-left: auto; width: 100%; }
++.hero-viz .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; }
++.hero-viz .ring.r2 { inset: 14%; border-color: var(--line-2); }
++.hero-viz .ring.r3 { inset: 30%; }
++.hero-viz .core {
++  width: 38%; height: 38%; border-radius: 28px;
++  background: radial-gradient(circle at 30% 25%, var(--surface-3), var(--surface));
++  border: 1px solid var(--line-2);
++  display: grid; place-items: center; box-shadow: var(--shadow); position: relative;
++}
++.hero-viz .core svg { width: 46%; height: 46%; color: var(--aqua); }
++.hero-viz .core::after { content: "AGENT"; position: absolute; bottom: 14px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.2em; color: var(--text-faint); }
++.sat { position: absolute; width: 54px; height: 54px; border-radius: 15px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; box-shadow: var(--shadow-sm); animation: bob 6s var(--ease) infinite; }
++.sat svg { width: 24px; height: 24px; color: var(--text-dim); }
++.sat.human { border-color: var(--warm); box-shadow: 0 0 30px -6px var(--warm-glow); }
++.sat.human svg { color: var(--warm); }
++.sat.s1 { top: 2%; left: 46%; margin-left: -27px; }
++.sat.s2 { top: 46%; right: 1%; animation-delay: -1.5s; }
++.sat.s3 { bottom: 2%; left: 46%; margin-left: -27px; animation-delay: -3s; }
++.sat.s4 { top: 46%; left: 1%; animation-delay: -4.5s; }
++@keyframes bob { 50% { transform: translateY(-10px); } }
++.hero-viz .pulse { position: absolute; inset: 30%; border-radius: 50%; border: 1px solid var(--aqua); animation: pulse 3.4s var(--ease) infinite; opacity: 0; }
++@keyframes pulse { 0% { transform: scale(.8); opacity: .6; } 100% { transform: scale(1.9); opacity: 0; } }
++
++/* ---------- sections ---------- */
++.section { padding: 90px 0; }
++@media (max-width: 720px) { .section { padding: 64px 0; } }
++.sec-head { max-width: 64ch; margin-bottom: 46px; }
++.sec-head h2 { margin: 14px 0 0; }
++.sec-head .lead { margin-top: 16px; }
++
++/* ---------- visualizer ---------- */
++.viz-wrap { padding: 90px 0; }
++.viz-shell { border: 1px solid var(--line); border-radius: var(--r-xl); background: linear-gradient(180deg, var(--surface), var(--bg-2)); overflow: hidden; box-shadow: var(--shadow); }
++.viz-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
++.viz-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
++.viz-tab { font-size: 13.5px; font-weight: 600; padding: 9px 15px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--text-dim); transition: .2s; display: inline-flex; align-items: center; gap: 8px; }
++.viz-tab svg { width: 15px; height: 15px; opacity: .7; }
++.viz-tab[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
++.viz-tab:not([aria-selected="true"]):hover { border-color: var(--aqua); color: var(--text); }
++.viz-247 { margin-left: auto; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-faint); display: inline-flex; align-items: center; gap: 8px; }
++.viz-247 .live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: live 2s infinite; }
++@keyframes live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
++.canvas { position: relative; min-height: 360px; padding: 38px 26px; background-image: radial-gradient(var(--grid) 1.3px, transparent 1.3px); background-size: 26px 26px; }
++.nodes { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: nowrap; }
++.node { flex: 1 1 0; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 15px 14px; display: flex; flex-direction: column; gap: 9px; transition: .45s var(--ease); position: relative; text-align: left; }
++.node .nh { display: flex; align-items: center; gap: 9px; }
++.node .nic { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-3); display: grid; place-items: center; flex: none; transition: .4s; }
++.node .nic svg { width: 18px; height: 18px; color: var(--text-dim); transition: .4s; }
++.node .ntitle { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
++.node .nsub { font-size: 12px; color: var(--text-faint); line-height: 1.35; }
++.node .nstep { position: absolute; top: -9px; right: 11px; font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); background: var(--surface-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
++.node.active { border-color: var(--aqua); box-shadow: 0 0 0 1px var(--aqua), 0 14px 40px -18px var(--aqua-glow); transform: translateY(-3px); }
++.node.active .nic { background: color-mix(in srgb, var(--aqua) 18%, var(--surface-3)); }
++.node.active .nic svg { color: var(--aqua); }
++.node.done { border-color: color-mix(in srgb, var(--aqua) 35%, var(--line)); }
++.node.done .nic svg { color: var(--aqua-2); }
++.node.human { border-color: color-mix(in srgb, var(--warm) 45%, var(--line)); }
++.node.human .nic { background: color-mix(in srgb, var(--warm) 14%, var(--surface-3)); }
++.node.human .nic svg { color: var(--warm); }
++.node.human.active { border-color: var(--warm); box-shadow: 0 0 0 1px var(--warm), 0 16px 44px -16px var(--warm-glow); }
++.node.human .ntitle { color: var(--warm); }
++.node.waiting { animation: waitpulse 1.4s var(--ease) infinite; }
++@keyframes waitpulse { 50% { box-shadow: 0 0 0 1px var(--warm), 0 0 36px -4px var(--warm-glow); } }
++.approve { display: flex; gap: 7px; margin-top: 2px; }
++.approve button { font-family: var(--font-mono); font-size: 11px; font-weight: 600; padding: 6px 10px; border-radius: 8px; }
++.approve .ap { background: var(--warm); color: #1a0c04; }
++.approve .ed { border: 1px solid var(--line-2); color: var(--text-dim); }
++.approve .ed:hover { border-color: var(--warm); color: var(--warm); }
++.viz-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 18px 22px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
++.run-btn { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 14px; padding: 12px 20px; border-radius: var(--r-pill); background: var(--aqua); color: #04110f; transition: .25s var(--ease); }
++.run-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -12px var(--aqua-glow); }
++.run-btn[disabled] { opacity: .5; cursor: default; transform: none; box-shadow: none; }
++.run-btn svg { width: 15px; height: 15px; }
++.counter { margin-left: auto; display: flex; align-items: baseline; gap: 10px; }
++.counter .big { font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1; color: var(--warm); font-variant-numeric: tabular-nums; }
++.counter .cl { font-size: 12.5px; color: var(--text-dim); max-width: 22ch; line-height: 1.3; }
++.viz-output { font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); flex-basis: 100%; border-top: 1px dashed var(--line); padding-top: 14px; display: flex; align-items: center; gap: 10px; }
++.viz-output b { color: var(--ok); }
++.viz-output svg { width: 18px; height: 18px; color: var(--ok); flex: none; }
++@media (max-width: 760px) { .nodes { flex-direction: column; align-items: stretch; } .node { flex: none; } .counter { margin-left: 0; flex-basis: 100%; } }
++
++/* ---------- stats ---------- */
++.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
++@media (max-width: 760px) { .stat-row { grid-template-columns: 1fr; } }
++.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 26px; position: relative; overflow: hidden; }
++.stat::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 100% 0%, var(--aqua-glow), transparent 60%); opacity: .18; }
++.stat .num { font-family: var(--font-display); font-weight: 800; font-size: 3rem; line-height: 1; color: var(--text); position: relative; }
++.stat .num span { color: var(--aqua); }
++.stat .lab { margin-top: 10px; color: var(--text-dim); position: relative; }
++
++/* ---------- bento ---------- */
++.bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(150px, auto); gap: 16px; }
++.cell { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 26px; position: relative; overflow: hidden; transition: .35s var(--ease); display: flex; flex-direction: column; }
++.cell:hover { transform: translateY(-4px); border-color: var(--line-2); box-shadow: var(--shadow-sm); }
++.cell .cic { width: 46px; height: 46px; border-radius: 13px; background: var(--surface-3); display: grid; place-items: center; margin-bottom: 16px; }
++.cell .cic svg { width: 23px; height: 23px; color: var(--aqua); }
++.cell h3 { margin-bottom: 8px; }
++.cell p { color: var(--text-dim); font-size: 14.5px; }
++.cell.feature { grid-column: span 2; grid-row: span 2; background: linear-gradient(155deg, var(--surface-2), var(--surface)); }
++.cell.feature::after { content: ""; position: absolute; width: 280px; height: 280px; border-radius: 50%; background: var(--aqua-glow); filter: blur(70px); bottom: -120px; right: -80px; opacity: .4; pointer-events: none; }
++.cell.feature.warm::after { background: var(--warm-glow); }
++.cell.feature.warm .cic svg { color: var(--warm); }
++.cell.feature h3 { font-size: 1.8rem; }
++.cell.feature p { font-size: 15.5px; max-width: 36ch; }
++.cell .tag { position: absolute; top: 20px; right: 20px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--text-faint); border: 1px solid var(--line); padding: 3px 8px; border-radius: 7px; }
++@media (max-width: 900px) { .bento { grid-template-columns: repeat(2, 1fr); } .cell.feature { grid-column: span 2; grid-row: span 1; } }
++@media (max-width: 560px) { .bento { grid-template-columns: 1fr; } .cell.feature { grid-column: span 1; } }
++
++/* ---------- products ---------- */
++.prod-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
++@media (max-width: 900px) { .prod-grid { grid-template-columns: repeat(2, 1fr); } }
++@media (max-width: 520px) { .prod-grid { grid-template-columns: 1fr; } }
++.prod { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; transition: .3s var(--ease); }
++.prod:hover { transform: translateY(-4px); border-color: var(--aqua); box-shadow: var(--shadow-sm); }
++.prod .pic { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-3); margin-bottom: 14px; }
++.prod .pic svg { width: 21px; height: 21px; color: var(--aqua); }
++.prod h3 { font-size: 1.1rem; }
++.prod p { font-size: 13.5px; color: var(--text-dim); margin-top: 6px; }
++.prod .saved { margin-top: 14px; font-family: var(--font-mono); font-size: 11.5px; color: var(--warm); border: 1px solid color-mix(in srgb, var(--warm) 30%, var(--line)); border-radius: 8px; padding: 5px 9px; display: inline-flex; gap: 6px; }
++.prod .built { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--ok); text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; }
++.prod .built::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
++
++/* ---------- faq ---------- */
++.faq { max-width: 820px; margin: 0 auto; }
++.qa { border-bottom: 1px solid var(--line); }
++.qa summary { list-style: none; cursor: pointer; width: 100%; text-align: left; padding: 22px 8px; display: flex; align-items: center; gap: 16px; font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; letter-spacing: -0.01em; }
++.qa summary::-webkit-details-marker { display: none; }
++.qa .pm { margin-left: auto; width: 26px; height: 26px; flex: none; display: grid; place-items: center; color: var(--aqua); transition: .3s; }
++.qa[open] .pm { transform: rotate(45deg); }
++.qa .ans { padding: 0 8px 24px; color: var(--text-dim); max-width: 70ch; font-size: 15.5px; }
++
++/* ---------- cta + form ---------- */
++.cta-final { background: linear-gradient(160deg, var(--surface-2), var(--bg-2)); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 46px; align-items: center; position: relative; overflow: hidden; }
++.cta-final::before { content: ""; position: absolute; width: 400px; height: 400px; border-radius: 50%; background: var(--warm-glow); filter: blur(100px); top: -180px; left: -100px; opacity: .35; pointer-events: none; }
++@media (max-width: 860px) { .cta-final { grid-template-columns: 1fr; padding: 32px; } }
++.cta-list { display: flex; flex-direction: column; gap: 12px; }
++.cta-list .li { display: flex; gap: 11px; align-items: center; color: var(--text-dim); font-size: 14.5px; }
++.cta-list svg { width: 18px; height: 18px; color: var(--aqua); flex: none; }
++.form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 28px; position: relative; }
++.form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
++@media (max-width: 480px) { .form .row { grid-template-columns: 1fr; } }
++.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
++.field label { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.05em; color: var(--text-dim); text-transform: uppercase; }
++.field input, .field select, .field textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px; color: var(--text); font-family: inherit; font-size: 14.5px; transition: .2s; }
++.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--aqua); box-shadow: 0 0 0 3px var(--aqua-glow); }
++.field textarea { resize: vertical; min-height: 74px; }
++.form .btn-primary { width: 100%; justify-content: center; margin-top: 6px; }
++.form .priv { font-size: 11.5px; color: var(--text-faint); margin-top: 12px; text-align: center; }
++.form-ok { position: absolute; inset: 0; background: var(--surface); border-radius: var(--r-lg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 30px; }
++.form-ok .ico { width: 64px; height: 64px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 16%, var(--surface-3)); display: grid; place-items: center; }
++.form-ok .ico svg { width: 32px; height: 32px; color: var(--ok); }
++.form-ok h3 { font-size: 1.4rem; }
++.form-ok p { color: var(--text-dim); max-width: 32ch; }
++
++/* ---------- footer ---------- */
++footer { border-top: 1px solid var(--line); margin-top: 90px; padding: 60px 0 36px; position: relative; z-index: 2; }
++.foot-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.4fr; gap: 36px; }
++@media (max-width: 820px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
++@media (max-width: 520px) { .foot-grid { grid-template-columns: 1fr; } }
++.foot-brand p { color: var(--text-dim); font-size: 14px; margin-top: 14px; max-width: 34ch; }
++.foot-col h4 { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 16px; }
++.foot-col a { display: block; color: var(--text-dim); font-size: 14px; padding: 5px 0; transition: .2s; }
++.foot-col a:hover { color: var(--aqua); }
++.foot-bottom { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--text-faint); font-size: 13px; font-family: var(--font-mono); }
++
++/* ---------- concierge ---------- */
++.cc-launch { position: fixed; bottom: 24px; right: 24px; z-index: 80; width: 60px; height: 60px; border-radius: 50%; background: var(--aqua); color: #04110f; display: grid; place-items: center; box-shadow: 0 16px 40px -12px var(--aqua-glow); transition: .3s var(--ease); }
++.cc-launch:hover { transform: scale(1.06); }
++.cc-launch svg { width: 26px; height: 26px; }
++.cc-launch::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--aqua); animation: pulse 2.6s var(--ease) infinite; }
++.cc-launch.open { transform: scale(.9); opacity: .6; }
++.cc-panel { position: fixed; bottom: 96px; right: 24px; z-index: 81; width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100vh - 130px)); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; transform-origin: bottom right; transition: .32s var(--ease); }
++.cc-panel.closed { opacity: 0; transform: translateY(20px) scale(.97); pointer-events: none; }
++.cc-head { padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; background: linear-gradient(120deg, var(--surface-2), var(--surface)); }
++.cc-head .av { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, var(--aqua), var(--aqua-2)); display: grid; place-items: center; color: #04110f; }
++.cc-head .av svg { width: 20px; height: 20px; }
++.cc-head .ti { font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 1.1; }
++.cc-head .st { font-family: var(--font-mono); font-size: 11px; color: var(--ok); display: flex; align-items: center; gap: 6px; }
++.cc-head .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
++.cc-head .x { margin-left: auto; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--text-dim); transition: .2s; }
++.cc-head .x:hover { background: var(--surface-3); color: var(--text); }
++.cc-body { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
++.msg { max-width: 84%; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; }
++.msg.bot { background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; align-self: flex-start; }
++.msg.me { background: var(--aqua); color: #04110f; border-bottom-right-radius: 4px; align-self: flex-end; font-weight: 500; }
++.msg.bot b { color: var(--text); }
++.cc-sugg { display: flex; gap: 7px; flex-wrap: wrap; padding: 0 18px 12px; }
++.cc-sugg button { font-size: 12.5px; border: 1px solid var(--line-2); border-radius: var(--r-pill); padding: 7px 12px; color: var(--text-dim); transition: .2s; background: var(--surface); }
++.cc-sugg button:hover { border-color: var(--aqua); color: var(--aqua); }
++.cc-input { padding: 14px 16px; border-top: 1px solid var(--line); display: flex; gap: 9px; align-items: center; }
++.cc-input input { flex: 1; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 11px 16px; color: var(--text); font-family: inherit; font-size: 14px; }
++.cc-input input:focus { outline: none; border-color: var(--aqua); }
++.cc-input button { width: 42px; height: 42px; border-radius: 50%; background: var(--aqua); color: #04110f; display: grid; place-items: center; flex: none; }
++.cc-input button svg { width: 18px; height: 18px; }
++.cc-demo-note { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.05em; color: var(--text-faint); text-align: center; padding: 0 16px 10px; }
+diff --git a/src/styles/tokens.css b/src/styles/tokens.css
+new file mode 100644
+index 0000000..6626bf7
+--- /dev/null
++++ b/src/styles/tokens.css
+@@ -0,0 +1,211 @@
++/* ============================================================
++   STRATOS — Design tokens
++   Single source of truth for colors + type across the brand.
++   Dual-theme: dark (default) + light. Drop `data-theme="light"`
++   on <html> to flip.
++   ------------------------------------------------------------
++   Brand story embedded in color:
++   • AQUA = the machine / AI / automation
++   • CORAL/WARM = the human / judgment / human-in-the-loop
++   These two colors should always read as a pair.
++   ============================================================ */
++
++/* ---------- FONTS (Google Fonts) ----------
++   If you're working offline, swap to local /fonts/ files
++   (Bricolage-Grotesque, Hanken-Grotesk, JetBrainsMono) and
++   remove this @import. */
++@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
++
++:root {
++  /* ---------- COLORS · dark theme (default) ---------- */
++  --bg:          #07080b;   /* deepest backdrop */
++  --bg-2:        #0b0d12;   /* second-tier backdrop, footer/cta */
++  --surface:     #0f1218;   /* card / form surface */
++  --surface-2:   #141822;   /* raised inputs, nav-scrolled */
++  --surface-3:   #1b202b;   /* highest elevation, icon chips */
++
++  --line:        rgba(255,255,255,.08);  /* hairline divider */
++  --line-2:      rgba(255,255,255,.15);  /* stronger border */
++
++  --text:        #eaeef4;   /* primary text */
++  --text-dim:    #9aa3b2;   /* secondary text, leads */
++  --text-faint:  #5f6979;   /* tertiary text, meta */
++
++  /* Brand pair */
++  --aqua:        #2fe0cf;   /* machine / AI accent */
++  --aqua-2:      #16b6a8;   /* aqua hover/pressed */
++  --aqua-glow:   rgba(47,224,207,.45);
++
++  --warm:        #ff9159;   /* human-in-the-loop accent */
++  --warm-2:      #ff7536;   /* warm hover/pressed */
++  --warm-glow:   rgba(255,145,89,.40);
++
++  /* Semantic */
++  --ok:          #5fd98c;   /* success, live status dots */
++
++  /* Atmosphere */
++  --grid:        rgba(255,255,255,.035);  /* background grid lines */
++  --shadow:      0 30px 80px -30px rgba(0,0,0,.7);
++  --shadow-sm:   0 12px 30px -14px rgba(0,0,0,.6);
++
++  /* ---------- TYPE FAMILIES ---------- */
++  --font-display: 'Bricolage Grotesque', 'Hanken Grotesk', system-ui, serif;
++  --font-body:    'Hanken Grotesk', system-ui, -apple-system, sans-serif;
++  --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
++
++  /* ---------- TYPE SCALE (semantic) ---------- */
++  /* Display sizes use clamp() so hero text flexes on phones. */
++  --t-hero:     clamp(2.7rem, 6.4vw, 5.2rem);   /* h1 hero */
++  --t-h2:       clamp(2rem,  4.6vw, 3.4rem);    /* section heads */
++  --t-h3:       1.35rem;                         /* card heads */
++  --t-h3-lg:    1.8rem;                          /* feature card heads */
++  --t-lead:     clamp(1.05rem, 1.6vw, 1.25rem); /* lead paragraphs */
++  --t-body:     17px;                            /* default body */
++  --t-sm:       14.5px;                          /* nav, card body */
++  --t-xs:       12.5px;                          /* meta */
++  --t-kicker:   12.5px;                          /* eyebrow labels */
++
++  /* ---------- SHAPE ---------- */
++  --r-sm:   10px;   /* inputs, small chips */
++  --r:      16px;   /* default card */
++  --r-lg:   24px;   /* bento cells, prominent cards */
++  --r-xl:   32px;   /* signature surfaces (visualizer, CTA) */
++  --r-pill: 999px;  /* buttons, chips, pills */
++
++  /* ---------- LAYOUT ---------- */
++  --maxw: 1200px;
++  --pad:  24px;
++
++  /* ---------- MOTION ---------- */
++  --ease:    cubic-bezier(.22,.61,.36,1);
++  --d-fast:  .2s;
++  --d-base:  .3s;
++  --d-slow:  .5s;
++}
++
++[data-theme="light"] {
++  --bg:          #f3f2ec;   /* warm off-white, NOT pure white */
++  --bg-2:        #ebeae2;
++  --surface:     #ffffff;
++  --surface-2:   #f8f7f2;
++  --surface-3:   #efeee7;
++
++  --line:        rgba(18,20,26,.10);
++  --line-2:      rgba(18,20,26,.17);
++
++  --text:        #13151b;
++  --text-dim:    #535a66;
++  --text-faint:  #8b909b;
++
++  /* Brand pair shifts deeper in light mode for contrast */
++  --aqua:        #0a958a;
++  --aqua-2:      #077a70;
++  --aqua-glow:   rgba(10,149,138,.30);
++
++  --warm:        #e25e34;
++  --warm-2:      #c84f29;
++  --warm-glow:   rgba(226,94,52,.28);
++
++  --ok:          #2ba35e;
++
++  --grid:        rgba(18,20,26,.045);
++  --shadow:      0 30px 70px -34px rgba(40,44,56,.45);
++  --shadow-sm:   0 14px 32px -18px rgba(40,44,56,.4);
++}
++
++/* ============================================================
++   SEMANTIC TYPE STYLES
++   Use these classes directly OR copy the rules into your
++   own selectors. They handle the "house style" cohesively.
++   ============================================================ */
++
++html { font-family: var(--font-body); }
++
++body {
++  background: var(--bg);
++  color: var(--text);
++  font-family: var(--font-body);
++  font-size: var(--t-body);
++  line-height: 1.6;
++  -webkit-font-smoothing: antialiased;
++}
++
++/* — Display family, tight tracking, used for any heading-grade text. */
++h1, h2, h3, .h-display {
++  font-family: var(--font-display);
++  font-weight: 700;
++  line-height: 1.02;
++  letter-spacing: -0.02em;
++}
++
++h1, .t-hero {
++  font-size: var(--t-hero);
++  font-weight: 800;
++  letter-spacing: -0.025em;
++  line-height: 1.02;
++}
++
++h2, .t-h2 {
++  font-size: var(--t-h2);
++  letter-spacing: -0.03em;
++}
++
++h3, .t-h3 {
++  font-size: var(--t-h3);
++  letter-spacing: -0.01em;
++  line-height: 1.15;
++}
++
++.t-h3-lg {
++  font-size: var(--t-h3-lg);
++}
++
++/* — Lead: oversized paragraph that follows a heading. */
++.lead, .t-lead {
++  font-size: var(--t-lead);
++  color: var(--text-dim);
++  max-width: 60ch;
++  line-height: 1.55;
++}
++
++/* — Kicker: the all-caps eyebrow label with an aqua tick.
++     Used above every section heading. */
++.kicker {
++  font-family: var(--font-mono);
++  font-size: var(--t-kicker);
++  letter-spacing: 0.18em;
++  text-transform: uppercase;
++  color: var(--text-dim);
++  display: inline-flex;
++  align-items: center;
++  gap: 9px;
++}
++.kicker::before {
++  content: "";
++  width: 22px;
++  height: 1px;
++  background: var(--aqua);
++}
++
++/* — Mono: stat labels, tags, meta, "powered by" lines, code. */
++.mono, .t-mono {
++  font-family: var(--font-mono);
++  font-size: var(--t-xs);
++  letter-spacing: 0.05em;
++}
++
++/* — Small caps for tags / built badges. */
++.t-tag {
++  font-family: var(--font-mono);
++  font-size: 10.5px;
++  letter-spacing: 0.12em;
++  text-transform: uppercase;
++  color: var(--text-faint);
++}
++
++/* — Highlight spans inside headlines. Use sparingly. */
++.fg-machine { color: var(--aqua); }
++.fg-human   { color: var(--warm); font-style: italic; font-weight: 700; }
++
++/* — Selection picks up brand. */
++::selection { background: var(--aqua); color: #04110f; }
+diff --git a/vite.config.js b/vite.config.js
+new file mode 100644
+index 0000000..28837a0
+--- /dev/null
++++ b/vite.config.js
+@@ -0,0 +1,7 @@
++import { defineConfig } from 'vite';
++import react from '@vitejs/plugin-react';
++
++export default defineConfig({
++  plugins: [react()],
++  server: { port: 5173, open: false },
++});
+-- 
+2.43.0
+
