@@ -1,50 +1,46 @@
-/* Concierge transport layer (OpenAI).
+/* Concierge transport layer.
  *
- * Two modes, picked automatically from environment variables:
+ * The browser never talks to OpenAI and never holds an API key. It POSTs
+ * the conversation history to the chat proxy (server/index.js by default),
+ * which holds the key, the model choice and the system prompt server-side.
  *
- *   1. Proxy mode (recommended for production) — if VITE_CHAT_API_URL is set,
- *      the browser POSTs the conversation to your own backend, which holds the
- *      OpenAI key server-side. Nothing secret reaches the client.
+ * Endpoint resolution:
+ *   - VITE_CHAT_API_URL, if set (e.g. an external serverless function)
+ *   - otherwise /api/chat — same origin, served by server/index.js in
+ *     production and proxied there by Vite in dev.
  *
- *   2. Direct mode (quick start / demo) — if only VITE_OPENAI_API_KEY is set,
- *      the browser calls the OpenAI API directly. Easy to stand up, but the
- *      key is shipped to the client, so use a key you can rotate and keep it to
- *      a demo/staging environment.
- *
- * If neither is configured, sendConcierge() throws CONFIG_MISSING and the UI
- * falls back to the built-in scripted replies — so the widget always works.
+ * If the proxy reports it is unconfigured (or can't be reached), the UI
+ * falls back to the built-in scripted replies — the widget is never dead.
  */
 
-import { SYSTEM_PROMPT } from './conciergePrompt.js';
-
-const API_KEY = import.meta.env.VITE_OPENAI_API_KEY?.trim();
-const PROXY_URL = import.meta.env.VITE_CHAT_API_URL?.trim();
-const MODEL = import.meta.env.VITE_OPENAI_MODEL?.trim() || 'gpt-4o';
-const MAX_TOKENS = Number(import.meta.env.VITE_OPENAI_MAX_TOKENS) || 1024;
-// Optional: point at Azure OpenAI / a compatible gateway. Defaults to OpenAI.
-const BASE_URL =
-  import.meta.env.VITE_OPENAI_BASE_URL?.trim()?.replace(/\/$/, '') ||
-  'https://api.openai.com/v1';
+const CHAT_URL = import.meta.env.VITE_CHAT_API_URL?.trim() || '/api/chat';
+const USING_DEFAULT_PROXY = !import.meta.env.VITE_CHAT_API_URL?.trim();
 
 export const CONFIG_MISSING = 'CONFIG_MISSING';
 
-/** True when the concierge can reach a live model (proxy or direct). */
-export function conciergeIsLive() {
-  return Boolean(PROXY_URL || API_KEY);
-}
-
-/** Which transport is active — handy for the status label / debugging. */
-export function conciergeMode() {
-  if (PROXY_URL) return 'proxy';
-  if (API_KEY) return 'direct';
-  return 'fallback';
+/**
+ * Ask the proxy whether a live model is configured. Only the bundled
+ * server exposes /api/health; for a custom VITE_CHAT_API_URL we assume
+ * live and rely on per-request fallback.
+ * @returns {Promise<boolean>}
+ */
+export async function conciergeIsLive() {
+  if (!USING_DEFAULT_PROXY) return true;
+  try {
+    const res = await fetch('/api/health');
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Boolean(data?.live);
+  } catch {
+    return false;
+  }
 }
 
 function extractText(data) {
-  // OpenAI Chat Completions shape: { choices: [{ message: { content } }] }
+  // Bundled proxy shape: { text }. Tolerate other common proxy shapes,
+  // including a raw OpenAI Chat Completions response.
   const choice = data?.choices?.[0]?.message?.content;
   if (choice) return choice.toString().trim();
-  // Common proxy shapes.
   return (data?.text ?? data?.reply ?? data?.message ?? '').toString().trim();
 }
 
@@ -55,46 +51,26 @@ function extractText(data) {
  * @returns {Promise<string>}
  */
 export async function sendConcierge(history, signal) {
-  if (!conciergeIsLive()) {
-    const err = new Error('Concierge API is not configured.');
-    err.code = CONFIG_MISSING;
-    throw err;
-  }
-
-  let res;
-  if (PROXY_URL) {
-    res = await fetch(PROXY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, system: SYSTEM_PROMPT, messages: history }),
-      signal,
-    });
-  } else {
-    res = await fetch(`${BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: MAX_TOKENS,
-        // OpenAI takes the system prompt as the first message in the array.
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...history],
-      }),
-      signal,
-    });
-  }
+  const res = await fetch(CHAT_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ messages: history }),
+    signal,
+  });
 
   if (!res.ok) {
+    let code = '';
     let detail = '';
     try {
       const body = await res.json();
+      code = body?.error?.code || '';
       detail = body?.error?.message || JSON.stringify(body);
     } catch {
       detail = await res.text().catch(() => '');
     }
-    throw new Error(`Concierge request failed (${res.status}): ${detail}`);
+    const err = new Error(`Concierge request failed (${res.status}): ${detail}`);
+    if (res.status === 503 || code === 'config_missing') err.code = CONFIG_MISSING;
+    throw err;
   }
 
   const data = await res.json();

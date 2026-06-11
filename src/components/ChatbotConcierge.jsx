@@ -2,14 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { GREETING, SUGGESTIONS } from '../lib/conciergePrompt.js';
-import { sendConcierge, conciergeIsLive, conciergeMode } from '../lib/concierge.js';
+import { sendConcierge, conciergeIsLive, CONFIG_MISSING } from '../lib/concierge.js';
 
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const LIVE = conciergeIsLive();
-
 /* ── Scripted fallback ──
-   Used only when no API key / proxy is configured (or a request fails), so the
+   Used only when the chat proxy is unconfigured or a request fails, so the
    widget is never dead. Returns HTML; a [[BOOK]] token becomes a clickable link. */
 const BOOK = '<a href="/contact" data-book>book a free demo / POC</a>';
 
@@ -58,10 +56,19 @@ function renderLiveText(text) {
   return html;
 }
 
+// Strip tags from a scripted (HTML) reply so it can join the plain-text
+// history sent to the model.
+function htmlToText(html) {
+  const el = document.createElement('div');
+  el.innerHTML = html;
+  return el.textContent || '';
+}
+
 export default function ChatbotConcierge() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
+  const [live, setLive] = useState(null); // null = unknown until first open
   const [messages, setMessages] = useState([]); // {who:'bot'|'me', html, text}
   const [typing, setTyping] = useState(false);
   const [input, setInput] = useState('');
@@ -70,6 +77,8 @@ export default function ChatbotConcierge() {
   const inputRef = useRef(null);
   const timers = useRef([]);
   const abortRef = useRef(null);
+  const liveRef = useRef(live);
+  liveRef.current = live;
 
   useEffect(
     () => () => {
@@ -100,6 +109,9 @@ export default function ChatbotConcierge() {
     if (!started) {
       setStarted(true);
       botSay(escapeHtml(GREETING), GREETING);
+      // Ask the proxy whether a live model is configured (sets the status
+      // label and skips doomed requests when it isn't).
+      conciergeIsLive().then(setLive);
     }
     const t = setTimeout(() => inputRef.current?.focus(), 300);
     timers.current.push(t);
@@ -107,13 +119,13 @@ export default function ChatbotConcierge() {
 
   const closePanel = () => setOpen(false);
 
-  // Build the Anthropic message history from rendered messages + the new turn.
+  // Build the chat history from rendered messages + the new turn. The proxy
+  // adds the system prompt server-side; the first message must be the user's.
   const buildHistory = (priorMessages, userText) => {
     const history = priorMessages
       .filter((m) => m.text)
       .map((m) => ({ role: m.who === 'me' ? 'user' : 'assistant', content: m.text }));
     history.push({ role: 'user', content: userText });
-    // Anthropic requires the first message to be from the user.
     while (history.length && history[0].role !== 'user') history.shift();
     return history;
   };
@@ -125,8 +137,9 @@ export default function ChatbotConcierge() {
     const priorMessages = messages;
     setMessages((m) => [...m, { who: 'me', html: escapeHtml(v), text: v }]);
 
-    if (!LIVE) {
-      botSay(fallbackReply(v), v);
+    if (liveRef.current === false) {
+      const html = fallbackReply(v);
+      botSay(html, htmlToText(html));
       return;
     }
 
@@ -138,16 +151,16 @@ export default function ChatbotConcierge() {
     try {
       const reply = await sendConcierge(buildHistory(priorMessages, v), ctrl.signal);
       setTyping(false);
+      setLive(true);
       setMessages((m) => [...m, { who: 'bot', html: renderLiveText(reply), text: reply }]);
     } catch (err) {
       if (err?.name === 'AbortError') return;
       console.error('[concierge]', err);
+      if (err?.code === CONFIG_MISSING) setLive(false);
       setTyping(false);
       // Never dead-end: drop to the scripted reply with a soft note.
-      setMessages((m) => [
-        ...m,
-        { who: 'bot', html: fallbackReply(v), text: v },
-      ]);
+      const html = fallbackReply(v);
+      setMessages((m) => [...m, { who: 'bot', html, text: htmlToText(html) }]);
     } finally {
       setBusy(false);
     }
@@ -168,7 +181,7 @@ export default function ChatbotConcierge() {
     handleUser(v);
   };
 
-  const statusLabel = LIVE ? 'online' : 'demo mode';
+  const statusLabel = live === false ? 'demo mode' : 'online';
 
   return (
     <>
@@ -253,9 +266,9 @@ export default function ChatbotConcierge() {
         </div>
 
             <div className="cc-demo-note">
-              {LIVE
-                ? `Powered by OpenAI · ${conciergeMode()} mode`
-                : 'DEMO CONCIERGE · add VITE_OPENAI_API_KEY in .env to go live'}
+              {live === false
+                ? 'Demo mode · scripted answers'
+                : 'AI concierge · responses may be imperfect'}
             </div>
           </motion.div>
         )}
