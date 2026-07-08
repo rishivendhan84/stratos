@@ -27,7 +27,7 @@ npm run dev
 ```
 
 Without `OPENAI_API_KEY`, everything still works: the concierge widget detects
-that the proxy is unconfigured and falls back to scripted demo replies.
+that the proxy is unconfigured and fallback to scripted demo replies.
 
 ## Production
 
