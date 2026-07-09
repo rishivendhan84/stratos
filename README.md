@@ -114,4 +114,5 @@ src/
   without persisting. Wire it to a `POST /api/lead` handler (CRM, email, or DB)
   in `server/index.js` when ready.
 
+
 The original single-file design is preserved at `stratos.html` for reference.
